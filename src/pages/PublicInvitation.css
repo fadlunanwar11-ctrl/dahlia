@@ -1,0 +1,49 @@
+.public-invitation { overflow: hidden; background: #fffaf6; color: #4e4140; }
+.public-cover { min-height: 100vh; display: grid; place-items: center; padding: 8%; text-align: center; background: radial-gradient(circle at 50% 20%, #fff 0, #f6ede7 52%, #dfcfc2 100%); }
+.public-cover-frame { position: relative; overflow: hidden; width: min(620px, 100%); min-height: 680px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #cbb69e; outline: 1px solid #d8c5ad; outline-offset: 12px; background: rgba(255, 253, 250, .72); padding: 50px 30px; }
+.public-cover-frame > :not(.public-floral) { position: relative; z-index: 2; }
+.public-floral { position: absolute; z-index: 1; width: 210px; height: 235px; object-fit: contain; pointer-events: none; opacity: .95; }
+.public-floral-top-left { top: 0; left: 0; }
+.public-floral-top-right { top: 0; right: 0; transform: scaleX(-1); }
+.public-floral-bottom-left { bottom: 0; left: 0; transform: scaleY(-1); }
+.public-floral-bottom-right { bottom: 0; right: 0; transform: scaleY(-1) scaleX(-1); }
+.public-eyebrow, .public-label { color: #a76d72; font-size: 11px; font-weight: 700; letter-spacing: 4px; }
+.public-heart { margin: 35px 0 18px; color: #b89b68; }
+.public-cover h1 { font-size: clamp(48px, 9vw, 82px); font-weight: 400; line-height: 1.08; }
+.public-cover h1 i { display: inline-block; margin: 10px; color: #b89b68; font-size: 38px; }
+.public-cover-frame p { margin-top: 50px; color: #817774; font-size: 13px; }
+.public-cover-frame strong { margin-top: 8px; font-family: "Playfair Display", serif; font-size: 22px; color: #87545a; }
+.public-section { max-width: 1000px; margin: auto; padding: 90px 8%; }
+.public-opening { text-align: center; }
+.public-opening h2, .public-section-heading h2 { margin: 15px 0 18px; font-size: clamp(32px, 5vw, 48px); }
+.public-opening p { max-width: 650px; margin: auto; color: #817774; line-height: 1.9; }
+.public-event { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.public-event div { min-height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 25px; border: 1px solid #eadfd5; background: white; }
+.public-event svg { color: #a76d72; }
+.public-event span { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+.public-event strong { font-family: "Playfair Display", serif; font-size: 18px; }
+.public-event small { color: #817774; line-height: 1.6; }
+.public-rsvp { max-width: 700px; }
+.public-section-heading { text-align: center; }
+.public-rsvp form { display: grid; gap: 16px; padding: 30px; background: white; border: 1px solid #eadfd5; }
+.public-rsvp label { display: grid; gap: 8px; font-size: 13px; font-weight: 600; }
+.public-rsvp input, .public-rsvp select, .public-rsvp textarea { width: 100%; padding: 13px; border: 1px solid #ded1c5; border-radius: 4px; background: #fffdfb; color: #4e4140; }
+.public-rsvp button { display: flex; align-items: center; justify-content: center; gap: 8px; border: none; padding: 15px; background: #a76d72; color: white; font-weight: 700; }
+.public-wishes { max-width: 700px; margin: 0 auto 90px; padding: 0 20px; display: grid; gap: 12px; }
+.public-wishes article { padding: 18px 20px; background: white; border: 1px solid #eadfd5; }
+.public-wishes article div { display: flex; justify-content: space-between; gap: 10px; }
+.public-wishes article div span { display: flex; align-items: center; gap: 4px; color: #7c9a7d; font-size: 11px; }
+.public-wishes article p { margin-top: 8px; color: #817774; font-size: 13px; line-height: 1.7; }
+@media (max-width: 700px) {
+  .public-cover { min-height: 780px; padding: 8% 12%; }
+  .public-cover-frame { min-height: 590px; }
+  .public-floral { width: 145px; height: 165px; }
+  .public-section { padding: 70px 6%; }
+  .public-event { grid-template-columns: 1fr; }
+  .public-event div { min-height: 180px; }
+}
+.public-draft { min-height: 100vh; display: grid; align-content: center; justify-items: center; padding: 32px; text-align: center; background: #fffaf6; color: #4e4140; }
+.public-draft h1 { color: #87545a; }
+.public-draft p { margin-top: 12px; color: #817774; }
+.public-rsvp-summary { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0 0 12px; color: #87545a; }
+.public-rsvp-summary strong { font-family: "Playfair Display", serif; font-size: 30px; }

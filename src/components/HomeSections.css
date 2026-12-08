@@ -1,0 +1,301 @@
+
+/* Shared section heading */
+
+.section-heading {
+  max-width: 650px;
+  margin: 0 auto 55px;
+  text-align: center;
+}
+
+.section-label {
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.section-heading h2 {
+  margin-top: 18px;
+  font-size: clamp(30px, 4vw, 43px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.section-heading p {
+  margin-top: 15px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* Featured templates */
+
+.templates-section {
+  padding: 100px 10%;
+  background: #fff;
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.template-item {
+  min-width: 0;
+}
+
+.template-preview {
+  min-height: 390px;
+  padding: 35px 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid #e9ddd2;
+  outline: 1px solid #e9ddd2;
+  outline-offset: -9px;
+  background: #f8f2ed;
+}
+
+.template-preview.floral {
+  background: #f3e8e5;
+  border-color: #dfc6c1;
+  outline-color: #dfc6c1;
+}
+
+.template-preview.modern {
+  background: #efeee8;
+  border-color: #d4d0c5;
+  outline-color: #d4d0c5;
+}
+
+.preview-label,
+.preview-date {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--color-muted);
+}
+
+.preview-flower {
+  margin: 28px 0 15px;
+  font-size: 35px;
+  color: var(--color-gold);
+}
+
+.template-preview h3 {
+  font-size: 35px;
+  font-weight: 400;
+  color: var(--color-primary-dark);
+}
+
+.preview-and {
+  margin: 5px 0;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  color: var(--color-gold);
+}
+
+.preview-date {
+  margin-top: 30px;
+}
+
+.template-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 2px;
+}
+
+.template-category {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--color-primary);
+}
+
+.template-info h3 {
+  margin-top: 7px;
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.template-info p {
+  margin-top: 7px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.template-arrow {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e5d8cf;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.template-arrow:hover {
+  color: white;
+  background: var(--color-primary);
+}
+
+.templates-action {
+  margin-top: 35px;
+  text-align: center;
+}
+
+.outline-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px;
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.outline-button:hover {
+  color: white;
+  background: var(--color-primary);
+}
+
+/* Why Dahlia */
+
+.why-section {
+  padding: 100px 10%;
+  background: var(--color-cream);
+}
+
+.benefit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.benefit-card {
+  padding: 35px 28px;
+  background: #fffdfb;
+  border: 1px solid #eee4dc;
+  text-align: center;
+}
+
+.benefit-icon {
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  color: var(--color-primary);
+  background: #f8eeec;
+}
+
+.benefit-card h3 {
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.benefit-card p {
+  margin-top: 12px;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+/* Footer */
+
+.footer {
+  padding: 65px 10% 25px;
+  background: #342d2b;
+  color: #fffdfb;
+}
+
+.footer-content {
+  display: flex;
+  justify-content: space-between;
+  gap: 40px;
+  padding-bottom: 45px;
+}
+
+.footer-logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 34px;
+}
+
+.footer-logo span {
+  color: #d7a5a5;
+}
+
+.footer-content > div:first-child p {
+  margin-top: 15px;
+  color: #c5bcb7;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.footer-contact h3 {
+  margin-bottom: 18px;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.footer-contact a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: #d8cfca;
+  font-size: 13px;
+}
+
+.footer-contact a:hover {
+  color: white;
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 22px;
+  border-top: 1px solid #514744;
+  color: #bdb2ac;
+  font-size: 11px;
+}
+
+/* Responsive */
+
+@media (max-width: 850px) {
+  .template-grid,
+  .benefit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .templates-section,
+  .why-section {
+    padding: 70px 6%;
+  }
+
+  .template-grid,
+  .benefit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .template-preview {
+    min-height: 360px;
+  }
+
+  .footer {
+    padding: 55px 7% 22px;
+  }
+
+  .footer-content,
+  .footer-bottom {
+    flex-direction: column;
+  }
+}

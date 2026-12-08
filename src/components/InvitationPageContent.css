@@ -1,0 +1,120 @@
+.invitation-page-content { color: #4e4140; background: #fffaf6; }
+.template-the-classic .invitation-cover { background: linear-gradient(145deg, #f8f3eb, #eee4d7); }
+.template-the-classic .invitation-cover-frame { border-color: #bda77c; outline-color: #bda77c; background: rgba(255, 253, 250, .78); }
+.template-the-classic .invitation-cover-frame::before { border-color: #d7c8aa; }
+.template-the-classic .invitation-floral { opacity: .58; }
+.template-the-classic .invitation-cover h1, .template-the-classic .invitation-opening h2 { color: #625541; }
+.template-modern-grace .invitation-cover { background: linear-gradient(145deg, #f4f1ed, #e9e3dc); }
+.template-modern-grace .invitation-cover-frame { border-color: #c5b7a8; outline-color: #c5b7a8; background: rgba(255, 255, 255, .72); }
+.template-modern-grace .invitation-cover-frame::before { border-color: #ded5cb; }
+.template-modern-grace .invitation-cover h1 { color: #544c47; font-family: "DM Sans", sans-serif; font-weight: 300; }
+.template-modern-grace .invitation-floral { opacity: .4; }
+.invitation-cover { min-height: 100vh; display: grid; place-items: center; padding: 48px 24px; background: radial-gradient(ellipse at 10% 10%, #f8e6e5 0, transparent 35%), radial-gradient(ellipse at 90% 90%, #f4e1df 0, transparent 35%), #fffaf6; }
+.invitation-cover-frame { position: relative; isolation: isolate; overflow: hidden; width: min(620px, 100%); min-height: 760px; display: grid; place-items: center; border: 1px solid #d9bd9b; outline: 1px solid #d9bd9b; outline-offset: -9px; background: rgba(255, 253, 250, .55); text-align: center; }
+.invitation-cover-frame::before { content: ""; position: absolute; z-index: 1; inset: 15px; border: 1px solid #ead9c5; pointer-events: none; }
+.invitation-cover-photo { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .24; }
+.invitation-cover-content { position: relative; z-index: 2; width: 100%; padding: 58px 25px; }
+.invitation-floral { position: absolute; z-index: 1; width: 205px; height: 225px; object-fit: contain; pointer-events: none; }
+.invitation-floral.top-left { top: 0; left: 0; }
+.invitation-floral.top-right { top: 0; right: 0; transform: scaleX(-1); }
+.invitation-floral.bottom-left { bottom: 0; left: 0; transform: scaleX(-1); }
+.invitation-floral.bottom-right { bottom: 0; right: 0; }
+.invitation-cover-eyebrow, .invitation-section-label { color: #a76d72; font-size: 10px; font-weight: 700; letter-spacing: 3px; }
+.invitation-cover-intro { margin: 24px 0 !important; color: #8f7771; font-family: "Playfair Display", serif; font-size: 13px !important; font-style: italic; }
+.invitation-cover h1 { color: #765258; font-family: "Playfair Display", serif; font-size: clamp(35px, 7vw, 52px); font-weight: 400; line-height: 1.15; overflow-wrap: anywhere; }
+.invitation-cover-heart { margin: 9px 0; color: #b88c70; }
+.invitation-cover-divider { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 22px 0; color: #b77c80; font-size: 19px; }
+.invitation-cover-divider::before, .invitation-cover-divider::after { content: ""; width: 38px; height: 1px; background: #c9a77f; }
+.invitation-cover-content > p { margin: 3px 0; font-size: 13px; }
+.invitation-cover .invitation-cover-date { color: #8d6265; font-family: "Playfair Display", serif; font-size: 17px; }
+.invitation-cover-venue { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; color: #765b55; font-size: 13px; }
+.invitation-cover-venue span { color: #8e817b; line-height: 1.6; }
+.invitation-cover-guest { display: flex; flex-direction: column; gap: 5px; margin-top: 22px; color: #907d76; font-size: 12px; }
+.invitation-cover-guest strong { color: #a76d72; font-family: "Playfair Display", serif; font-size: 19px; overflow-wrap: anywhere; }
+.invitation-open-button { margin-top: 20px; border: 1px solid #a76d72; border-radius: 999px; padding: 12px 25px; background: #a76d72; color: white; font: inherit; font-size: 12px; font-weight: 700; }
+.invitation-open-button:hover { background: #87545a; }
+.invitation-content-section { max-width: 1000px; margin: 0 auto; padding: 72px 8%; text-align: center; }
+.invitation-opening h2, .invitation-parents h2, .invitation-story h2, .invitation-gift h2 { margin: 12px 0 16px; font-size: clamp(28px, 5vw, 44px); }
+.invitation-opening > p { max-width: 650px; margin: auto; color: #817774; font-size: 14px; line-height: 1.8; }
+.invitation-parents { border-top: 1px solid #eadfd5; }
+.invitation-parent-columns { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 22px; margin-top: 24px; }
+.invitation-parent-columns div { color: #817774; line-height: 1.8; }
+.invitation-parent-columns > span { color: #a76d72; font-family: "Playfair Display", serif; font-size: 24px; }
+.invitation-event { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.invitation-countdown, .invitation-location-actions { grid-column: 1 / -1; }
+.invitation-countdown { display: grid; justify-items: center; gap: 8px; padding: 24px; color: #87545a; }
+.invitation-countdown > strong { font-family: "Playfair Display", serif; font-size: 28px; letter-spacing: 3px; }
+.invitation-countdown > small { color: #817774; font-size: 11px; }
+.invitation-location-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.invitation-location-actions a, .invitation-gift button { border: 1px solid #d9bd9b; border-radius: 5px; padding: 10px 15px; background: white; color: #87545a; font-size: 12px; font-weight: 700; }
+.invitation-event > div { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; border: 1px solid #eadfd5; background: white; }
+.invitation-event svg { color: #a76d72; }
+.invitation-event span { color: #a76d72; font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+.invitation-event strong { font-family: "Playfair Display", serif; font-size: 16px; }
+.invitation-event small, .invitation-story article small, .invitation-gift small { color: #817774; }
+.invitation-story article { padding: 18px; border-bottom: 1px solid #eadfd5; }
+.invitation-story article > span { color: #a76d72; font-size: 12px; }
+.invitation-story article h3 { margin: 8px; font-size: 20px; }
+.invitation-story article p { max-width: 620px; margin: 10px auto 0; color: #817774; font-size: 13px; line-height: 1.7; }
+.invitation-gift { display: grid; justify-items: center; gap: 8px; border: 1px solid #eadfd5; background: white; }
+.invitation-gift > strong { color: #87545a; font-size: 18px; }
+.invitation-gift > p { letter-spacing: 1px; }
+.invitation-gift > small { font-size: 12px; }
+.invitation-gift button { margin-top: 8px; }
+.invitation-qris { width: min(220px, 100%); max-height: 220px; margin-top: 16px; object-fit: contain; }
+.invitation-gallery > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+.invitation-gallery figure { overflow: hidden; background: white; }
+.invitation-gallery img { width: 100%; height: 240px; object-fit: cover; }
+.invitation-gallery figcaption { padding: 10px; color: #817774; font-size: 12px; }
+.invitation-thanks { display: grid; justify-items: center; gap: 10px; background: #f7eee9; }
+.invitation-thanks svg { color: #a76d72; }
+.invitation-thanks p { color: #817774; }
+.invitation-thanks strong { font-family: "Playfair Display", serif; font-size: 22px; color: #87545a; }
+.invitation-page-content.is-preview { display: grid; gap: 14px; }
+.is-preview .invitation-cover { min-height: 0; padding: 0; background: none; }
+.is-preview .invitation-cover-frame { min-height: 520px; }
+.is-preview .invitation-floral { width: 145px; height: 165px; }
+.is-preview .invitation-cover-content { padding: 45px 18px; }
+.is-preview .invitation-cover-intro { margin: 15px 0 !important; font-size: 11px !important; }
+.is-preview .invitation-cover h1 { font-size: clamp(26px, 4vw, 38px); }
+.is-preview .invitation-cover-divider { margin: 16px 0; }
+.is-preview .invitation-cover-venue { margin-top: 10px; font-size: 11px; }
+.is-preview .invitation-cover-guest { margin-top: 14px; }
+.is-preview .invitation-cover-guest strong { font-size: 15px; }
+.is-preview .invitation-content-section { max-width: none; padding: 28px 18px; }
+.is-preview .invitation-opening h2, .is-preview .invitation-parents h2, .is-preview .invitation-story h2, .is-preview .invitation-gift h2 { font-size: 23px; }
+.is-preview .invitation-opening > p { font-size: 11px; }
+.is-preview .invitation-event { gap: 5px; }
+.is-preview .invitation-countdown { padding: 12px 5px; }
+.is-preview .invitation-countdown svg { width: 16px; height: 16px; }
+.is-preview .invitation-countdown > span { font-size: 9px; }
+.is-preview .invitation-countdown > strong { font-size: 17px; }
+.is-preview .invitation-countdown > small { font-size: 8px; }
+.is-preview .invitation-event > div { min-height: 115px; padding: 8px 5px; gap: 6px; }
+.is-preview .invitation-event svg { width: 17px; height: 17px; }
+.is-preview .invitation-event span { font-size: 7px; letter-spacing: 1px; }
+.is-preview .invitation-event strong { font-size: 10px; }
+.is-preview .invitation-event small { font-size: 8px; }
+.is-preview .invitation-parent-columns { gap: 8px; font-size: 10px; }
+.is-preview .invitation-story article { padding: 12px 6px; }
+.is-preview .invitation-story article h3 { font-size: 15px; }
+.is-preview .invitation-story article p { font-size: 10px; }
+.is-preview .invitation-gift { padding: 18px; }
+.is-preview .invitation-location-actions { gap: 4px; }
+.is-preview .invitation-location-actions a { padding: 7px; font-size: 8px; }
+.is-preview .invitation-gallery > div { grid-template-columns: repeat(2, 1fr); gap: 5px; margin-top: 10px; }
+.is-preview .invitation-gallery img { height: 100px; }
+.is-preview .invitation-thanks { padding: 18px; }
+@media (max-width: 700px) {
+  .invitation-cover { min-height: 100svh; padding: 20px 14px; }
+  .invitation-cover-frame { min-height: min(740px, calc(100svh - 40px)); }
+  .invitation-floral { width: 155px; height: 175px; }
+  .invitation-content-section { padding: 58px 6%; }
+  .invitation-event { grid-template-columns: 1fr; }
+  .invitation-countdown, .invitation-location-actions { grid-column: auto; }
+  .invitation-gallery > div { grid-template-columns: repeat(2, 1fr); }
+  .invitation-event > div { min-height: 155px; }
+  .invitation-parent-columns { gap: 10px; }
+  .is-preview .invitation-cover-frame { min-height: 490px; }
+  .is-preview .invitation-floral { width: 120px; height: 140px; }
+}

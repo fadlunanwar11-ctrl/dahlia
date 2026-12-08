@@ -1,0 +1,94 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowUpRight, Edit3, ExternalLink, LogOut, Users } from "lucide-react";
+import DashboardLayout from "../components/DashboardLayout";
+import "./Dashboard.css";
+import templates from "../data/templates";
+
+function Dashboard() {
+  const navigate = useNavigate();
+  const [account] = useState(() => JSON.parse(localStorage.getItem("dahlia-account")));
+  const [invitation] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("dahlia-invitation")) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [guests] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("dahlia-guests")) || [];
+    } catch {
+      return [];
+    }
+  });
+  const [wishes] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("dahlia-wishes")) || [];
+    } catch {
+      return [];
+    }
+  });
+  const templateName = templates.find((template) => template.slug === invitation?.templateSlug)?.name || "Rose Garden";
+
+  function logout() {
+    localStorage.removeItem("dahlia-account");
+    navigate("/");
+  }
+
+  return (
+    <DashboardLayout title="Dashboard">
+      <main className="dashboard-page">
+        <header className="dashboard-heading">
+          <div>
+            <span>DAHLIA DASHBOARD</span>
+            <h1>Undangan Saya</h1>
+            <p>Halo, {account?.name}. Kelola undangan dan daftar tamu Anda di sini.</p>
+          </div>
+          <button type="button" onClick={logout}><LogOut size={17} /> Keluar</button>
+        </header>
+
+        <section className="dashboard-project">
+          <div className="dashboard-cover">
+            <span>THE WEDDING OF</span>
+            <h2>{invitation?.couple?.groomName || "Adrian"} <i>&</i> {invitation?.couple?.brideName || "Amelia"}</h2>
+            <small>
+              {invitation?.event?.date
+                ? new Date(`${invitation.event.date}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
+                : "12 Desember 2027"}
+            </small>
+          </div>
+          <div className="dashboard-project-info">
+            <div className={`dashboard-status ${invitation?.published === false ? "draft" : ""}`}><span></span> {invitation?.published === false ? "Draft" : "Terbit"}</div>
+            <h2>Undangan {invitation?.couple?.groomName || "Adrian"} & {invitation?.couple?.brideName || "Amelia"}</h2>
+            <p>{templateName} - Undangan pernikahan digital</p>
+            <div className="dashboard-stats">
+              <div><strong>{guests.length}</strong><span>Tamu</span></div>
+              <div><strong>{wishes.length}</strong><span>Ucapan</span></div>
+            </div>
+            <div className="dashboard-actions">
+              <Link to="/editor"><Edit3 size={17} /> Edit Undangan</Link>
+              <Link to="/guests"><Users size={17} /> Kelola Tamu</Link>
+              <Link to={`/i/${invitation?.slug || "undangan-kami"}?to=Nama%20Tamu${invitation?.published === false ? "&preview=1" : ""}`} target="_blank"><ExternalLink size={17} /> Lihat Undangan</Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="dashboard-shortcuts">
+          <Link to="/editor">
+            <Edit3 />
+            <div><strong>Editor Undangan</strong><span>Lengkapi detail mempelai, acara, cerita, dan hadiah</span></div>
+            <ArrowUpRight />
+          </Link>
+          <Link to="/guests">
+            <Users />
+            <div><strong>Daftar Tamu</strong><span>Tambah tamu dan bagikan undangan personal</span></div>
+            <ArrowUpRight />
+          </Link>
+        </section>
+      </main>
+    </DashboardLayout>
+  );
+}
+
+export default Dashboard;

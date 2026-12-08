@@ -1,0 +1,16 @@
+{
+  "name": "Dahlia Digital Wedding Invitation",
+  "short_name": "Dahlia",
+  "description": "Undangan pernikahan digital elegan",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffdfb",
+  "theme_color": "#a76d72",
+  "icons": [
+    {
+      "src": "/dahlia.png",
+      "sizes": "40x40",
+      "type": "image/png+xml"
+    }
+  ]
+}

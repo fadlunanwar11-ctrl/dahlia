@@ -1,0 +1,239 @@
+
+import { useState } from "react";
+import { Check, Copy, FileSpreadsheet, MessageCircle, Pencil, Trash2, Users, X } from "lucide-react";
+import DashboardLayout from "../components/DashboardLayout";
+import "./Guests.css";
+
+function Guests() {
+  const invitationSlug = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("dahlia-invitation"))?.slug || "undangan-kami";
+    } catch {
+      return "undangan-kami";
+    }
+  })();
+  const guestKey = "dahlia-guests";
+
+  const [guests, setGuests] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(guestKey)) || [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [guestName, setGuestName] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [editingName, setEditingName] = useState("");
+  const [importError, setImportError] = useState("");
+
+  function addGuest(e) {
+    e.preventDefault();
+
+    const name = guestName.trim();
+
+    if (!name) return;
+
+    setGuests((previous) => {
+      const updated = [...previous, { id: Date.now(), name }];
+      localStorage.setItem(guestKey, JSON.stringify(updated));
+      localStorage.setItem("dahlia-guests", JSON.stringify(updated));
+      return updated;
+    });
+
+    setGuestName("");
+  }
+
+  function removeGuest(id) {
+    setGuests((previous) => {
+      const updated = previous.filter((guest) => guest.id !== id);
+      localStorage.setItem(guestKey, JSON.stringify(updated));
+      localStorage.setItem("dahlia-guests", JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function saveGuests(updated) {
+    localStorage.setItem(guestKey, JSON.stringify(updated));
+    setGuests(updated);
+  }
+
+  function saveGuestEdit(id) {
+    const name = editingName.trim();
+    if (!name) return;
+    saveGuests(guests.map((guest) => guest.id === id ? { ...guest, name } : guest));
+    setEditingId(null);
+    setEditingName("");
+  }
+
+  async function importSpreadsheet(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImportError("");
+    try {
+      let rows;
+      if (file.name.toLowerCase().endsWith(".csv")) {
+        rows = (await file.text())
+          .replace(/^\uFEFF/, "")
+          .split(/\r?\n/)
+          .map((line) => [line.split(",")[0].replace(/^"|"$/g, "").trim()]);
+      } else {
+        const { default: readXlsxFile } = await import("read-excel-file/browser");
+        rows = await readXlsxFile(file);
+      }
+      const names = rows
+        .map((row) => String(row[0] || "").trim())
+        .filter((name) => name && !["nama", "name", "nama tamu"].includes(name.toLowerCase()));
+      if (!names.length) {
+        setImportError("Tidak menemukan nama pada kolom pertama file.");
+        return;
+      }
+      const imported = names.map((name, index) => ({ id: Date.now() + index, name }));
+      saveGuests([...guests, ...imported]);
+    } catch {
+      setImportError("File tidak dapat dibaca. Gunakan format .xlsx atau .csv.");
+    } finally {
+      event.target.value = "";
+    }
+  }
+
+  function getGuestLink(name) {
+    const params = new URLSearchParams({ to: name });
+
+    return `${window.location.origin}/i/${invitationSlug}?${params}`;
+  }
+
+  async function copyLink(name) {
+    const link = getGuestLink(name);
+
+    try {
+      await navigator.clipboard.writeText(link);
+      alert("Link undangan berhasil disalin!");
+    } catch {
+      alert("Gagal menyalin link. Silakan coba lagi.");
+    }
+  }
+
+  function shareWhatsApp(name) {
+    const link = getGuestLink(name);
+
+    const message =
+      `Halo ${name}, kami mengundang Anda untuk hadir di acara pernikahan kami. Silakan buka undangan berikut: ${link}`;
+
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(message)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
+
+  return (
+    <DashboardLayout title="Daftar Tamu">
+      <main className="guests-page">
+        <div className="guests-heading">
+          <span>DAHLIA INVITATION STUDIO</span>
+          <h1>Guest Management</h1>
+          <p>
+            Kelola daftar tamu dan bagikan undangan
+            personal kepada mereka.
+          </p>
+        </div>
+
+        <section className="guest-summary">
+          <Users size={24} />
+          <div>
+            <strong>{guests.length}</strong>
+            <span>Total Tamu</span>
+          </div>
+        </section>
+
+        <section className="guest-form-section">
+          <h2>Tambah Tamu</h2>
+
+          <form onSubmit={addGuest} className="guest-form">
+            <input
+              type="text"
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              placeholder="Masukkan nama tamu..."
+            />
+
+            <button type="submit">
+              + Tambah Tamu
+            </button>
+            <label className="guest-import-button">
+              <FileSpreadsheet size={16} /> Import Excel
+              <input type="file" accept=".xlsx,.csv" onChange={importSpreadsheet} />
+            </label>
+          </form>
+          <p className="guest-import-help">Excel (.xlsx) atau CSV: letakkan nama tamu pada kolom pertama.</p>
+          {importError && <p className="guest-import-error" role="alert">{importError}</p>}
+        </section>
+
+        <section className="guest-list-section">
+          <div className="guest-list-heading">
+            <h2>Daftar Tamu</h2>
+            <span>{guests.length} orang</span>
+          </div>
+
+          {guests.length === 0 ? (
+            <p className="guest-empty">
+              Belum ada tamu. Tambahkan nama tamu terlebih dahulu.
+            </p>
+          ) : (
+            <div className="guest-list">
+              {guests.map((guest, index) => (
+                <div className="guest-item" key={guest.id}>
+                  <div className="guest-identity">
+                    <span>{index + 1}</span>
+                    {editingId === guest.id ? (
+                      <input value={editingName} onChange={(event) => setEditingName(event.target.value)} aria-label="Ubah nama tamu" />
+                    ) : <strong>{guest.name}</strong>}
+                  </div>
+
+                  <div className="guest-actions">
+                    {editingId === guest.id ? (
+                      <>
+                        <button type="button" title="Simpan perubahan" onClick={() => saveGuestEdit(guest.id)}><Check size={17} /></button>
+                        <button type="button" title="Batal" onClick={() => setEditingId(null)}><X size={17} /></button>
+                      </>
+                    ) : (
+                      <button type="button" title="Edit nama" onClick={() => { setEditingId(guest.id); setEditingName(guest.name); }}><Pencil size={17} /></button>
+                    )}
+                    <button
+                      type="button"
+                      title="Salin link"
+                      onClick={() => copyLink(guest.name)}
+                    >
+                      <Copy size={17} />
+                    </button>
+
+                    <button
+                      type="button"
+                      title="Bagikan WhatsApp"
+                      onClick={() => shareWhatsApp(guest.name)}
+                    >
+                      <MessageCircle size={17} />
+                    </button>
+
+                    <button
+                      type="button"
+                      title="Hapus tamu"
+                      className="guest-delete"
+                      onClick={() => removeGuest(guest.id)}
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+    </DashboardLayout>
+  );
+}
+
+export default Guests;

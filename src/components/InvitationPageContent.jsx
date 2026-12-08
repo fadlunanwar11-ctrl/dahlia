@@ -1,0 +1,178 @@
+import { useEffect, useState } from "react";
+import { CalendarDays, Clock3, Heart, MapPin } from "lucide-react";
+import floralTop from "../assets/floral_top.png";
+import floralBottom from "../assets/floral_bottom.png";
+import "./InvitationPageContent.css";
+
+function InvitationPageContent({
+  invitation,
+  guestName = "Tamu Undangan",
+  preview = false,
+  coverOnly = false,
+  showOpenButton = false,
+  onOpen,
+}) {
+  const { couple = {}, event = {}, cover = {}, parents = {}, loveStory = [], gift = {} } = invitation;
+  const [remaining, setRemaining] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [giftCopyMessage, setGiftCopyMessage] = useState("");
+  const formattedDate = event.date
+    ? new Date(`${event.date}T00:00:00`).toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "Tanggal acara";
+  const eventTimestamp = event.date
+    ? new Date(`${event.date}T${event.time || "00:00"}:00`).getTime()
+    : null;
+
+  useEffect(() => {
+    if (!eventTimestamp) return undefined;
+    function updateCountdown() {
+      const difference = Math.max(0, eventTimestamp - Date.now());
+      setRemaining({
+        days: Math.floor(difference / 86400000),
+        hours: Math.floor((difference / 3600000) % 24),
+        minutes: Math.floor((difference / 60000) % 60),
+        seconds: Math.floor((difference / 1000) % 60),
+      });
+    }
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [eventTimestamp]);
+
+  const mapUrl = event.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(`${event.venue || ""} ${event.address || ""}`)}`;
+  const calendarStartDate = eventTimestamp ? new Date(eventTimestamp) : null;
+  const calendarEndDate = calendarStartDate ? new Date(eventTimestamp + 3600000) : null;
+  const formatCalendarDate = (date) => date?.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const calendarDates = calendarStartDate
+    ? `${formatCalendarDate(calendarStartDate)}/${formatCalendarDate(calendarEndDate)}`
+    : "";
+  const calendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Pernikahan ${couple.groomName || ""} & ${couple.brideName || ""}`)}&dates=${calendarDates}&details=${encodeURIComponent(event.venue || "")}&location=${encodeURIComponent(event.address || "")}`;
+
+  async function copyGiftAccount() {
+    try {
+      await navigator.clipboard.writeText(gift.accountNumber);
+      setGiftCopyMessage("Nomor rekening tersalin");
+    } catch {
+      setGiftCopyMessage("Gagal menyalin nomor rekening");
+    }
+  }
+
+  return (
+    <div className={`invitation-page-content template-${invitation.templateSlug || "rose-garden"}${preview ? " is-preview" : ""}`}>
+      <section className="invitation-cover">
+        <div className="invitation-cover-frame">
+          <img src={floralTop} className="invitation-floral top-left" alt="" />
+          <img src={floralTop} className="invitation-floral top-right" alt="" />
+          <img src={floralBottom} className="invitation-floral bottom-left" alt="" />
+          <img src={floralBottom} className="invitation-floral bottom-right" alt="" />
+          {cover.imageData && <img src={cover.imageData} className="invitation-cover-photo" alt="" />}
+          <div className="invitation-cover-content">
+            <span className="invitation-cover-eyebrow">THE WEDDING INVITATION</span>
+            <p className="invitation-cover-intro">Together with our beloved families</p>
+            <h1>{couple.groomName || "Mempelai Pria"}</h1>
+            <Heart className="invitation-cover-heart" size={25} />
+            <h1>{couple.brideName || "Mempelai Wanita"}</h1>
+            <div className="invitation-cover-divider"><span>✿</span></div>
+            <p className="invitation-cover-date">{formattedDate}</p>
+            <p>{event.time || "Waktu acara"}</p>
+            <div className="invitation-cover-venue">
+              <strong>{event.venue || "Nama tempat"}</strong>
+              <span>{event.address || "Alamat acara"}</span>
+            </div>
+            <div className="invitation-cover-guest">
+              <span>Dear</span>
+              <strong>{guestName || "Tamu Undangan"}</strong>
+            </div>
+            {showOpenButton && (
+              <button type="button" className="invitation-open-button" onClick={onOpen}>
+                Buka Undangan
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {!coverOnly && <>
+      <section className="invitation-content-section invitation-opening" id="invitation-opening">
+        <span className="invitation-section-label">UNDANGAN PERNIKAHAN</span>
+        <h2>Dengan penuh bahagia, kami mengundang Anda</h2>
+        <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Anda berkenan hadir di hari istimewa kami.</p>
+      </section>
+
+      {(parents.groomFather || parents.groomMother || parents.brideFather || parents.brideMother) && (
+        <section className="invitation-content-section invitation-parents">
+          <span className="invitation-section-label">KELUARGA MEMPELAI</span>
+          <h2>Dengan penuh rasa syukur</h2>
+          <div className="invitation-parent-columns">
+            <div><p>{parents.groomFather || "Nama Ayah"}</p><p>{parents.groomMother || "Nama Ibu"}</p></div>
+            <span>&</span>
+            <div><p>{parents.brideFather || "Nama Ayah"}</p><p>{parents.brideMother || "Nama Ibu"}</p></div>
+          </div>
+        </section>
+      )}
+
+      <section className="invitation-content-section invitation-event">
+        <div className="invitation-countdown">
+          <CalendarDays />
+          <span>Menuju Hari Bahagia</span>
+          <strong>{remaining.days} : {String(remaining.hours).padStart(2, "0")} : {String(remaining.minutes).padStart(2, "0")} : {String(remaining.seconds).padStart(2, "0")}</strong>
+          <small>Hari · Jam · Menit · Detik</small>
+        </div>
+        <div><CalendarDays /><span>Tanggal</span><strong>{formattedDate}</strong></div>
+        <div><Clock3 /><span>Waktu</span><strong>{event.time || "Waktu acara"} WIB</strong></div>
+        <div><MapPin /><span>Lokasi</span><strong>{event.venue || "Nama tempat"}</strong><small>{event.address || "Alamat acara"}</small></div>
+        <div className="invitation-location-actions">
+          <a href={mapUrl} target="_blank" rel="noreferrer">Google Maps</a>
+          <a href={`https://waze.com/ul?q=${encodeURIComponent(`${event.venue || ""} ${event.address || ""}`)}&navigate=yes`} target="_blank" rel="noreferrer">Waze</a>
+          <a href={calendarUrl} target="_blank" rel="noreferrer">Simpan ke Google Calendar</a>
+        </div>
+      </section>
+
+      {loveStory.length > 0 && (
+        <section className="invitation-content-section invitation-story">
+          <span className="invitation-section-label">OUR LOVE STORY</span>
+          <h2>Our Journey</h2>
+          {loveStory.map((story, index) => (
+            <article key={story.id || index}>
+              <span>0{index + 1}</span>
+              <h3>{story.title || "Judul Cerita"}</h3>
+              {story.date && <small>{new Date(`${story.date}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</small>}
+              <p>{story.description || "Cerita perjalanan pasangan akan tampil di sini."}</p>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {Array.isArray(invitation.gallery) && invitation.gallery.length > 0 && (
+        <section className="invitation-content-section invitation-gallery">
+          <span className="invitation-section-label">MOMEN KAMI</span>
+          <h2>Galeri</h2>
+          <div>{invitation.gallery.map((image, index) => (
+            <figure key={image.id || index}><img src={image.imageData} alt={image.caption || `Foto ${index + 1}`} />{image.caption && <figcaption>{image.caption}</figcaption>}</figure>
+          ))}</div>
+        </section>
+      )}
+
+      {(gift.bankName || gift.accountNumber || gift.accountHolder) && (
+        <section className="invitation-content-section invitation-gift">
+          <span className="invitation-section-label">TANDA KASIH</span>
+          <h2>Wedding Gift</h2>
+          <strong>{gift.bankName || "Nama Bank"}</strong>
+          <p>{gift.accountNumber || "Nomor Rekening"}</p>
+          <small>{gift.accountHolder || "Pemilik Rekening"}</small>
+          {gift.accountNumber && <button type="button" onClick={copyGiftAccount}>Salin Nomor Rekening</button>}
+          {giftCopyMessage && <small role="status">{giftCopyMessage}</small>}
+          {gift.qrisImage && <img className="invitation-qris" src={gift.qrisImage} alt="QRIS" />}
+        </section>
+      )}
+      {!preview && <section className="invitation-content-section invitation-thanks"><Heart /><p>Terima kasih atas doa dan kehadiran Anda.</p><strong>{couple.groomName || "Mempelai Pria"} & {couple.brideName || "Mempelai Wanita"}</strong></section>}
+      </>}
+    </div>
+  );
+}
+
+export default InvitationPageContent;
