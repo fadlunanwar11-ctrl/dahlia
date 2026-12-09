@@ -4,7 +4,6 @@ import templates from "../data/templates";
 import DashboardLayout from "../components/DashboardLayout";
 import InvitationPageContent from "../components/InvitationPageContent";
 import { readOptimizedImage } from "../utils/imageUpload";
-import "./Editor.css";
 
 function Editor() {
   const account = (() => {
@@ -261,7 +260,7 @@ function Editor() {
 
   return (
     <DashboardLayout title="Editor Undangan">
-      <main className="editor-page">
+      <main className="bg-dahlia-cream p-4 md:p-8">
         <div className="editor-heading">
           <span>DAHLIA INVITATION STUDIO</span>
           <h1>Personalize Your Invitation</h1>

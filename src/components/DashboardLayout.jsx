@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ExternalLink, LayoutDashboard, LogOut, Pencil, Users, MonitorSmartphone } from "lucide-react";
-import "./DashboardLayout.css";
 
 function DashboardLayout({ children, title }) {
   const location = useLocation();
@@ -34,16 +33,16 @@ function DashboardLayout({ children, title }) {
   ];
 
   return (
-    <div className="dashboard-shell">
-      <aside className="dashboard-sidebar">
-        <Link to="/" className="dashboard-brand">dahlia<span>.</span></Link>
+    <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">
+      <aside className="border-r border-dahlia-rose/10 bg-[#5b4948] px-5 py-5 text-white lg:flex lg:h-screen lg:flex-col lg:sticky lg:top-0 lg:px-5 lg:py-6">
+        <Link to="/" className="text-3xl font-bold">dahlia<span className="text-dahlia-gold">.</span></Link>
 
-        <nav className="dashboard-nav" aria-label="Dashboard navigation">
+        <nav className="mt-4 grid grid-cols-4 gap-1 lg:mt-10 lg:block lg:space-y-2" aria-label="Dashboard navigation">
           {menu.map((item) => {
             const Icon = item.icon;
             const active = location.pathname === item.to;
             return (
-              <Link className={active ? "active" : ""} to={item.to} key={item.to}>
+              <Link className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[10px] lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:text-left lg:text-sm ${active ? "bg-white/15 text-white" : "text-white/65 hover:bg-white/10"}`} to={item.to} key={item.to}>
                 <Icon size={18} />
                 <span>{item.label}</span>
               </Link>
@@ -51,7 +50,7 @@ function DashboardLayout({ children, title }) {
           })}
         </nav>
 
-        <div className="dashboard-sidebar-bottom">
+        <div className="dashboard-sidebar-bottom hidden lg:block">
           <Link to={`/i/${invitationSlug}?to=Nama%20Tamu&preview=1`} target="_blank" className="dashboard-preview-link">
             <ExternalLink size={17} />
             Lihat Undangan
@@ -68,7 +67,7 @@ function DashboardLayout({ children, title }) {
       </aside>
 
       <main className="dashboard-content">
-        {title && <h1 className="dashboard-mobile-title">{title}</h1>}
+        {title && <h1 className="dashboard-mobile-title lg:hidden">{title}</h1>}
         {children}
       </main>
     </div>

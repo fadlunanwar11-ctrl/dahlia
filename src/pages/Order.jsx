@@ -5,7 +5,6 @@ import { ArrowLeft } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import templates from "../data/templates";
-import "./Order.css";
 
 function Order() {
   const { slug } = useParams();
@@ -86,20 +85,20 @@ function Order() {
     <>
       <Navbar />
 
-      <main className="order-page">
-        <Link to={`/catalog/${slug}`} className="back-link">
+      <main className="mx-auto max-w-6xl px-6 py-12 md:px-12">
+        <Link to={`/catalog/${slug}`} className="mb-8 inline-flex items-center gap-2 text-sm text-dahlia-muted">
           <ArrowLeft size={17} />
           Back to Template
         </Link>
 
-        <div className="order-heading">
+        <div className="text-center">
           <span>START YOUR ORDER</span>
           <h1>Let's Create Your Invitation</h1>
           <p>Fill in your wedding details below.</p>
         </div>
 
-        <div className="order-layout">
-          <form className="order-form" onSubmit={handleSubmit}>
+        <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_320px]">
+          <form className="rounded-3xl border border-dahlia-rose/10 bg-white p-6 md:p-8" onSubmit={handleSubmit}>
             <section className="form-section">
               <h2>01. Wedding Details</h2>
 

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { CalendarDays, Clock3, Heart, MapPin } from "lucide-react";
 import floralTop from "../assets/floral_top.png";
 import floralBottom from "../assets/floral_bottom.png";
-import "./InvitationPageContent.css";
 
 function InvitationPageContent({
   invitation,

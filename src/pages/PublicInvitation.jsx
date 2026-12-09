@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Check, Send } from "lucide-react";
 import InvitationPageContent from "../components/InvitationPageContent";
-import "./PublicInvitation.css";
 
 const wishesKey = "dahlia-wishes";
 

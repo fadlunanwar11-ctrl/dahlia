@@ -1,7 +1,6 @@
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import "./Navbar.css";
 import icon from "../assets/dahlia.png";
 
 function Navbar() {
@@ -15,21 +14,21 @@ function Navbar() {
   })();
 
   return (
-    <header className="navbar">
-      <a href="/" className="navbar-logo">
-        <image src={icon} alt="Dahlia Logo" width="32" height="32" />
-        dahlia<span>.</span>
-      </a>
+    <header className="sticky top-0 z-50 flex h-20 items-center justify-between border-b border-dahlia-rose/10 bg-dahlia-ivory/95 px-6 backdrop-blur md:px-12 lg:px-[8vw]">
+      <Link to="/" className="flex items-center gap-2 text-2xl font-bold">
+        <img src={icon} alt="Dahlia Logo" className="h-9 w-9 rounded-full object-cover" />
+        dahlia<span className="text-dahlia-rose">.</span>
+      </Link>
 
       <button
-        className="menu-toggle"
+        className="grid h-10 w-10 place-items-center lg:hidden"
         onClick={() => setIsOpen(!isOpen)}
         aria-label="Toggle navigation"
       >
         {isOpen ? <X size={24} /> : <Menu size={24} />}
       </button>
 
-      <nav className={`navbar-menu ${isOpen ? "active" : ""}`}>
+      <nav className={`${isOpen ? "absolute" : "hidden"} left-0 right-0 top-20 flex-col gap-5 border-b border-dahlia-rose/10 bg-dahlia-ivory px-6 py-5 lg:static lg:flex lg:flex-row lg:items-center lg:border-0 lg:bg-transparent lg:p-0 ${isOpen ? "flex" : ""}`}>
         <Link to="/" onClick={() => setIsOpen(false)}>
           Home
         </Link>
@@ -45,7 +44,7 @@ function Navbar() {
         </Link>
         <Link
           to={account ? "/dashboard" : "/catalog"}
-          className="navbar-button"
+          className="mt-1 inline-flex rounded-full bg-dahlia-rose px-5 py-2.5 text-sm font-bold text-white lg:ml-3"
           onClick={() => setIsOpen(false)}
         >
           {account ? "Dashboard" : "Pilih Template"}

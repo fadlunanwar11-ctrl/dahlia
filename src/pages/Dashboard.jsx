@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Edit3, ExternalLink, LogOut, Users } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
-import "./Dashboard.css";
 import templates from "../data/templates";
 
 function Dashboard() {
@@ -38,8 +37,8 @@ function Dashboard() {
 
   return (
     <DashboardLayout title="Dashboard">
-      <main className="dashboard-page">
-        <header className="dashboard-heading">
+      <main className="bg-dahlia-cream p-5 md:p-10">
+        <header className="flex items-start justify-between">
           <div>
             <span>DAHLIA DASHBOARD</span>
             <h1>Undangan Saya</h1>
@@ -48,8 +47,8 @@ function Dashboard() {
           <button type="button" onClick={logout}><LogOut size={17} /> Keluar</button>
         </header>
 
-        <section className="dashboard-project">
-          <div className="dashboard-cover">
+        <section className="mt-8 grid overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_rgba(77,55,52,.08)] md:grid-cols-[280px_1fr]">
+          <div className="flex min-h-64 flex-col justify-end bg-[linear-gradient(145deg,#5b4948,#a76d72)] p-7 text-white">
             <span>THE WEDDING OF</span>
             <h2>{invitation?.couple?.groomName || "Adrian"} <i>&</i> {invitation?.couple?.brideName || "Amelia"}</h2>
             <small>
@@ -58,7 +57,7 @@ function Dashboard() {
                 : "12 Desember 2027"}
             </small>
           </div>
-          <div className="dashboard-project-info">
+          <div className="p-7">
             <div className={`dashboard-status ${invitation?.published === false ? "draft" : ""}`}><span></span> {invitation?.published === false ? "Draft" : "Terbit"}</div>
             <h2>Undangan {invitation?.couple?.groomName || "Adrian"} & {invitation?.couple?.brideName || "Amelia"}</h2>
             <p>{templateName} - Undangan pernikahan digital</p>

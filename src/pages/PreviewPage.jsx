@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Monitor, Smartphone } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
-import "./PreviewPage.css";
 
 function PreviewPage() {
   const [mode, setMode] = useState("desktop");

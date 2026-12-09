@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { Check, Copy, FileSpreadsheet, MessageCircle, Pencil, Trash2, Users, X } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
-import "./Guests.css";
 
 function Guests() {
   const invitationSlug = (() => {
@@ -129,7 +128,7 @@ function Guests() {
 
   return (
     <DashboardLayout title="Daftar Tamu">
-      <main className="guests-page">
+      <main className="bg-dahlia-cream p-4 md:p-8">
         <div className="guests-heading">
           <span>DAHLIA INVITATION STUDIO</span>
           <h1>Guest Management</h1>

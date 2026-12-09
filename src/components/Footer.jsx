@@ -1,13 +1,12 @@
 
 import { Camera, MessageCircle } from "lucide-react";
-import "./HomeSections.css";
 
 function Footer() {
   return (
-    <footer className="footer" id="contact">
-      <div className="footer-content">
+    <footer className="bg-[#4f4140] px-6 py-14 text-white md:px-12" id="contact">
+      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-10 md:flex-row">
         <div>
-          <a href="#home" className="footer-logo">
+          <a href="#home" className="text-3xl font-bold">
             dahlia<span>.</span>
           </a>
 
@@ -18,7 +17,7 @@ function Footer() {
           </p>
         </div>
 
-        <div className="footer-contact">
+        <div className="space-y-3">
           <h3>Get in Touch</h3>
 
           <a href="https://instagram.com/" target="_blank" rel="noreferrer">
@@ -33,7 +32,7 @@ function Footer() {
         </div>
       </div>
 
-      <div className="footer-bottom">
+      <div className="mx-auto mt-12 flex max-w-7xl flex-col justify-between border-t border-white/10 pt-6 text-xs text-white/60 md:flex-row">
         <p>© {new Date().getFullYear()} Dahlia. All rights reserved.</p>
         <p>Made with love for your special day.</p>
       </div>

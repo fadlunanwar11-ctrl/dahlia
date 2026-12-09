@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, LockKeyhole, Mail, User } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import "./Account.css";
 
 function Account() {
   const navigate = useNavigate();
@@ -47,8 +46,8 @@ function Account() {
   return (
     <>
       <Navbar />
-      <main className="account-page">
-        <section className="account-card">
+      <main className="grid min-h-[620px] place-items-center bg-dahlia-cream px-6 py-16">
+        <section className="w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_20px_60px_rgba(77,55,52,.10)]">
           <span className="account-label">DAHLIA ACCOUNT</span>
           {existing ? (
             <div className="account-profile">

@@ -1,7 +1,6 @@
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import templates from "../data/templates";
-import "./Catalog.css";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 
@@ -16,27 +15,27 @@ function Catalog() {
     <>
       <Navbar />
 
-      <main className="catalog-page">
-        <section className="catalog-header">
-          <span>DAHLIA COLLECTION</span>
-          <h1>Find Your Perfect Invitation</h1>
-          <p>
+      <main className="min-h-screen">
+        <section className="bg-dahlia-cream px-6 py-16 text-center md:px-12 md:py-20">
+          <span className="text-xs font-bold tracking-[0.28em] text-dahlia-rose">DAHLIA COLLECTION</span>
+          <h1 className="mt-4 text-4xl md:text-6xl">Find Your Perfect Invitation</h1>
+          <p className="mx-auto mt-4 max-w-xl text-dahlia-muted">
             Explore our elegant digital wedding invitation collection for your
             special day.
           </p>
         </section>
 
-        <section className="catalog-list">
-          <div className="catalog-info">
+        <section className="mx-auto max-w-7xl px-6 py-12 md:px-12">
+          <div className="flex flex-wrap justify-between gap-3 text-xs font-bold tracking-[0.16em] text-dahlia-muted">
             <p>{filteredTemplates.length} DESIGNS AVAILABLE</p>
             <span>All invitations start from Rp39.000</span>
           </div>
 
-          <div className="catalog-filters" aria-label="Filter template">
+          <div className="mt-6 flex flex-wrap gap-2" aria-label="Filter template">
             {categories.map((item) => (
               <button
                 type="button"
-                className={category === item ? "active" : ""}
+                className={`rounded-full border px-4 py-2 text-sm ${category === item ? "border-dahlia-rose bg-dahlia-rose text-white" : "border-dahlia-rose/20 bg-white text-dahlia-text"}`}
                 onClick={() => setCategory(item)}
                 key={item}
               >
@@ -45,14 +44,14 @@ function Catalog() {
             ))}
           </div>
 
-          <div className="catalog-grid">
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredTemplates.map((template) => (
               <Link
                 key={template.id}
                 to={`/catalog/${template.slug}`}
-                className="catalog-card-link"
+                className="group overflow-hidden rounded-3xl border border-dahlia-rose/10 bg-white shadow-[0_18px_50px_rgba(77,55,52,.08)]"
               >
-                <div className={`catalog-preview ${template.style}`}>
+                <div className={`aspect-[4/5] bg-[linear-gradient(145deg,#fffdfb,#f4e7e3)] p-8 text-center transition duration-500 group-hover:scale-[1.02] template-style-${template.style}`}>
                   <span>THE WEDDING OF</span>
                   <div className="catalog-flower">✿</div>
                   <h2>Adrian</h2>
@@ -61,7 +60,7 @@ function Catalog() {
                   <div className="catalog-date">12 . 12 . 2027</div>
                 </div>
 
-                <div className="catalog-card-info">
+                <div className="p-5">
                   <div>
                     <span className="catalog-category">
                       {template.category}
