@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import templates from "../data/templates";
 import InvitationPageContent from "../components/InvitationPageContent";
+import { useSearchParams } from "react-router-dom";
 
 const STORAGE_KEY = "dahlia-admin-templates";
 const PREVIEW_STORAGE_PREFIX = "dahlia-template-preview:";
@@ -64,6 +65,7 @@ function slugify(value) {
 }
 
 function AdminTemplates() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState(readTemplates);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
@@ -309,6 +311,37 @@ function AdminTemplates() {
       previewChannelRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const requestedSlug = searchParams.get("edit");
+    if (!requestedSlug) return;
+
+    try {
+      const savedDraft = JSON.parse(
+        localStorage.getItem(`${PREVIEW_STORAGE_PREFIX}${requestedSlug}`)
+      );
+      if (!savedDraft?.template) return;
+
+      const draftTemplate = savedDraft.template;
+      if (slugify(draftTemplate.slug || draftTemplate.name) !== requestedSlug) return;
+
+      setEditing(draftTemplate.id || "new");
+      setForm({
+        ...emptyTemplate,
+        ...draftTemplate,
+        design: { ...defaultDesign, ...draftTemplate.design },
+        assets: { ...emptyTemplate.assets, ...draftTemplate.assets },
+        visualLayout: draftTemplate.visualLayout || {},
+      });
+      if (savedDraft.invitation) setPreviewInvitation(savedDraft.invitation);
+      setNotice("Draft desain terakhir berhasil dipulihkan.");
+    } catch (error) {
+      console.error("Draft desain tidak dapat dipulihkan.", error);
+      setNotice("Draft desain gagal dipulihkan. Periksa penyimpanan browser.");
+    } finally {
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!editing) return;
