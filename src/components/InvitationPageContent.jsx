@@ -118,7 +118,11 @@ function InvitationPageContent({
   return (
     <div
       className={`invitation-page-content template-${invitation.templateSlug || "rose-garden"}${preview ? " is-preview" : ""}${visualEditor ? " visual-editor-active" : ""}`}
-      onBlur={visualEditor ? (event) => {\n        const editable = event.target.closest("[data-visual-text]");\n        if (editable) onEditVisualText?.(editable.dataset.visualText, editable.innerText);\n      } : undefined}\n      onClick={visualEditor ? (event) => {
+      onBlur={visualEditor ? (event) => {
+        const editable = event.target.closest("[data-visual-text]");
+        if (editable) onEditVisualText?.(editable.dataset.visualText, editable.innerText);
+      } : undefined}
+      onClick={visualEditor ? (event) => {
         const target = event.target.closest("[data-visual-id]");
         if (target) {
           event.preventDefault();
