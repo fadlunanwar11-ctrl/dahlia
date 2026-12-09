@@ -395,7 +395,8 @@ function AdminTemplates() {
       [group]: { ...current[group], [key]: value },
     }));
   }
-\n  function openPreview() {
+
+  function openPreview() {
     const previewDraft = {
       template: {
         ...form,
