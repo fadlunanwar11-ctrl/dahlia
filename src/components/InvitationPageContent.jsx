@@ -258,21 +258,23 @@ function InvitationPageContent({
               </strong>
               <small>Hari · Jam · Menit · Detik</small>
             </div>
-            <div>
-              <CalendarDays />
-              <span>Tanggal</span>
-              <strong>{formattedDate}</strong>
-            </div>
-            <div>
-              <Clock3 />
-              <span>Waktu</span>
-              <strong>{event.time || "Waktu acara"} WIB</strong>
-            </div>
-            <div>
-              <MapPin />
-              <span>Lokasi</span>
-              <strong>{event.venue || "Nama tempat"}</strong>
-              <small>{event.address || "Alamat acara"}</small>
+            <div className="event-info-grid">
+              <div className="event-info-item">
+                <CalendarDays className="event-info-icon" />
+                <span className="event-info-label">Tanggal</span>
+                <strong>{formattedDate}</strong>
+              </div>
+              <div className="event-info-item">
+                <Clock3 className="event-info-icon" />
+                <span className="event-info-label">Waktu</span>
+                <strong>{event.time || "Waktu acara"} WIB</strong>
+              </div>
+              <div className="event-info-item">
+                <MapPin className="event-info-icon" />
+                <span className="event-info-label">Lokasi</span>
+                <strong>{event.venue || "Nama tempat"}</strong>
+                <small>{event.address || "Alamat acara"}</small>
+              </div>
             </div>
             <div className="invitation-location-actions">
               <a href={mapUrl} target="_blank" rel="noreferrer">
