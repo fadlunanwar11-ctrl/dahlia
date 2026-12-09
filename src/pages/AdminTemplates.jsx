@@ -193,7 +193,7 @@ function AdminTemplates() {
   useEffect(() => {
     if (!editing) return;
     try {
-      localStorage.setItem(`${PREVIEW_STORAGE_PREFIX}${previewSlug}`, JSON.stringify({
+      const previewDraft = {
         template: {
           ...form,
           slug: previewSlug,
@@ -205,7 +205,14 @@ function AdminTemplates() {
           cover: { imageData: form.assets.cover || "" },
         },
         updatedAt: Date.now(),
-      }));
+      };
+      localStorage.setItem(`${PREVIEW_STORAGE_PREFIX}${previewSlug}`, JSON.stringify(previewDraft));
+      // BroadcastChannel memberi update instan ke tab preview, termasuk saat slug sedang diganti.
+      if ("BroadcastChannel" in window) {
+        const channel = new BroadcastChannel("dahlia-template-preview");
+        channel.postMessage({ slug: previewSlug, draft: previewDraft });
+        channel.close();
+      }
     } catch (error) {
       console.error("Draft preview tidak dapat disimpan.", error);
     }
