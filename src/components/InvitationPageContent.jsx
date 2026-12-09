@@ -31,6 +31,9 @@ function InvitationPageContent({
   showOpenButton = false,
   onOpen,
   templateOverride = null,
+  visualEditor = false,
+  onSelectVisualElement,
+  selectedVisualElement = "",
 }) {
   const {
     couple = {},
@@ -114,7 +117,14 @@ function InvitationPageContent({
 
   return (
     <div
-      className={`invitation-page-content template-${invitation.templateSlug || "rose-garden"}${preview ? " is-preview" : ""}`}
+      className={`invitation-page-content template-${invitation.templateSlug || "rose-garden"}${preview ? " is-preview" : ""}${visualEditor ? " visual-editor-active" : ""}`}
+      onClick={visualEditor ? (event) => {
+        const target = event.target.closest("[data-visual-id]");
+        if (target) {
+          event.preventDefault();
+          onSelectVisualElement?.(target.dataset.visualId);
+        }
+      } : undefined}
       style={{
         "--inv-primary": design.primaryColor || "#a76d72",
         "--inv-background": design.backgroundColor || "#fffdfb",
@@ -130,8 +140,20 @@ function InvitationPageContent({
         "--inv-floral-bottom": `url(${JSON.stringify(templateAssets.floralBottom || defaultFloralBottom)})`,
       }}
     >
+      <style>{Object.entries(templateAssets.visualLayout || {}).map(([id, value]) => {
+        const selector = ({
+          cover: ".invitation-cover-frame",
+          opening: ".invitation-opening",
+          parents: ".invitation-parents",
+          event: ".invitation-event",
+          story: ".invitation-story",
+          gallery: ".invitation-gallery",
+          gift: ".invitation-gift",
+        })[id];
+        return selector ? `.visual-editor-active ${selector}{transform:translate(${value.x || 0}px,${value.y || 0}px) scale(${value.scale || 1}) rotate(${value.rotate || 0}deg);transform-origin:center;}` : "";
+      }).join("\\n")}</style>
       <section className="invitation-cover">
-        <div className="invitation-cover-frame">
+        <div data-visual-id="cover" className={visualEditor && selectedVisualElement === "cover" ? "invitation-cover-frame visual-selected" : "invitation-cover-frame"}>
           {design.ornaments !== false && (
             <>
               <img src={floralTop} className="invitation-floral top-left" alt="" />
@@ -186,7 +208,7 @@ function InvitationPageContent({
       {!coverOnly && (
         <>
           <section
-            className="invitation-content-section invitation-opening"
+            data-visual-id="opening" className={visualEditor && selectedVisualElement === "opening" ? "invitation-content-section invitation-opening visual-selected" : "invitation-content-section invitation-opening"}
             id="invitation-opening"
           >
             <span className="invitation-section-label">
@@ -203,7 +225,7 @@ function InvitationPageContent({
             parents.groomMother ||
             parents.brideFather ||
             parents.brideMother) && (
-            <section className="invitation-content-section invitation-parents">
+            <section data-visual-id="parents" className={visualEditor && selectedVisualElement === "parents" ? "invitation-content-section invitation-parents visual-selected" : "invitation-content-section invitation-parents"}>
               <span className="invitation-section-label">
                 KELUARGA MEMPELAI
               </span>
@@ -222,7 +244,7 @@ function InvitationPageContent({
             </section>
           )}
 
-          <section className="invitation-content-section invitation-event">
+          <section data-visual-id="event" className={visualEditor && selectedVisualElement === "event" ? "invitation-content-section invitation-event visual-selected" : "invitation-content-section invitation-event"}>
             <div className="invitation-countdown">
               <CalendarDays />
               <span>Menuju Hari Bahagia</span>
@@ -267,7 +289,7 @@ function InvitationPageContent({
           </section>
 
           {loveStory.length > 0 && (
-            <section className="invitation-content-section invitation-story">
+            <section data-visual-id="story" className={visualEditor && selectedVisualElement === "story" ? "invitation-content-section invitation-story visual-selected" : "invitation-content-section invitation-story"}>
               <span className="invitation-section-label">OUR LOVE STORY</span>
               <h2>Our Journey</h2>
               {loveStory.map((story, index) => (
@@ -293,7 +315,7 @@ function InvitationPageContent({
 
           {Array.isArray(invitation.gallery) &&
             invitation.gallery.length > 0 && (
-              <section className="invitation-content-section invitation-gallery">
+              <section data-visual-id="gallery" className={visualEditor && selectedVisualElement === "gallery" ? "invitation-content-section invitation-gallery visual-selected" : "invitation-content-section invitation-gallery"}>
                 <span className="invitation-section-label">MOMEN KAMI</span>
                 <h2>Galeri</h2>
                 <div>
@@ -313,7 +335,7 @@ function InvitationPageContent({
             )}
 
           {(gift.bankName || gift.accountNumber || gift.accountHolder) && (
-            <section className="invitation-content-section invitation-gift">
+            <section data-visual-id="gift" className={visualEditor && selectedVisualElement === "gift" ? "invitation-content-section invitation-gift visual-selected" : "invitation-content-section invitation-gift"}>
               <span className="invitation-section-label">TANDA KASIH</span>
               <h2>Wedding Gift</h2>
               <strong>{gift.bankName || "Nama Bank"}</strong>
