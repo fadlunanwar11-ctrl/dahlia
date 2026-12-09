@@ -5,6 +5,25 @@ import DashboardLayout from "../components/DashboardLayout";
 import InvitationPageContent from "../components/InvitationPageContent";
 import { readOptimizedImage } from "../utils/imageUpload";
 
+const defaultTemplateDesign = {
+  primaryColor: "#a76d72",
+  backgroundColor: "#fffdfb",
+  textColor: "#332c2b",
+  headingFont: "Playfair Display",
+  bodyFont: "DM Sans",
+  frameColor: "#b89b68",
+  frameStyle: "double",
+  ornaments: true,
+};
+
+function readManagedTemplates() {
+  try {
+    return JSON.parse(localStorage.getItem("dahlia-admin-templates")) || [];
+  } catch {
+    return [];
+  }
+}
+
 function Editor() {
   const account = (() => {
     try {
@@ -56,13 +75,7 @@ function Editor() {
           accountHolder: "",
           qrisImage: "",
         },
-        design: {
-          primaryColor: "#a76d72",
-          backgroundColor: "#fffdfb",
-          textColor: "#332c2b",
-          headingFont: "Playfair Display",
-          bodyFont: "DM Sans",
-        },
+        design: {},
         gallery: [],
         published: false,
         slug: "undangan-kami",
@@ -256,7 +269,14 @@ function Editor() {
     });
   }
 
-  const { couple, event, cover, gift, parents, loveStory, design } = invitation;
+  const managedTemplates = readManagedTemplates();
+  const availableTemplates = [
+    ...templates.map((template) => managedTemplates.find((item) => item.slug === template.slug) || template),
+    ...managedTemplates.filter((item) => !templates.some((template) => template.slug === item.slug) && item.status === "published"),
+  ];
+  const selectedTemplate = availableTemplates.find((template) => template.slug === invitation.templateSlug);
+  const design = { ...defaultTemplateDesign, ...selectedTemplate?.design, ...invitation.design };
+  const { couple, event, cover, gift, parents, loveStory } = invitation;
 
   return (
     <DashboardLayout title="Editor Undangan">
@@ -372,7 +392,7 @@ function Editor() {
                     }))
                   }
                 >
-                  {templates.map((template) => (
+                  {availableTemplates.map((template) => (
                     <option value={template.slug} key={template.id}>
                       {template.name}
                     </option>
