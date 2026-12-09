@@ -32,7 +32,9 @@ function InvitationPageContent({
   onOpen,
   templateOverride = null,
   visualEditor = false,
-  onSelectVisualElement,\n  onEditVisualText,\n  onEditVisualAsset,
+  onSelectVisualElement,
+  onEditVisualText,
+  onEditVisualAsset,
   selectedVisualElement = "",
 }) {
   const {
