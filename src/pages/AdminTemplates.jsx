@@ -149,7 +149,7 @@ function AdminTemplates() {
     reader.readAsDataURL(file);
   }
 
-  function useMediaAsset(asset, slot) {
+  function applyMediaAsset(asset, slot) {
     updateAsset(slot, asset.dataUrl);
     setActiveAssetSlot(slot);
     setNotice(asset.name + " dipakai untuk " + assetSlotLabels[slot] + ".");
@@ -418,7 +418,7 @@ function AdminTemplates() {
                     {mediaItems.map((asset) => (
                       <article key={asset.id} className="overflow-hidden rounded-xl border border-black/10 bg-white">
                         <img src={asset.dataUrl} alt={asset.name} className="h-24 w-full bg-[#f8f2ed] object-contain p-2" />
-                        <div className="p-2"><p className="truncate text-[10px] font-semibold text-[#665b57]" title={asset.name}>{asset.name}</p><button type="button" onClick={() => useMediaAsset(asset, activeAssetSlot)} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-[#a76d72] px-2 py-2 text-[10px] font-semibold text-white"><Check size={12} /> Gunakan</button><button type="button" onClick={() => removeMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-red-600"><Trash size={12} /> Hapus</button></div>
+                        <div className="p-2"><p className="truncate text-[10px] font-semibold text-[#665b57]" title={asset.name}>{asset.name}</p><button type="button" onClick={() => applyMediaAsset(asset, activeAssetSlot)} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-[#a76d72] px-2 py-2 text-[10px] font-semibold text-white"><Check size={12} /> Gunakan</button><button type="button" onClick={() => removeMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-red-600"><Trash size={12} /> Hapus</button></div>
                       </article>
                     ))}
                   </div> : <p className="rounded-xl bg-[#f8f6f3] p-4 text-xs text-[#817774]">Library masih kosong. Upload gambar pertama untuk mulai menyusun desain.</p>}
