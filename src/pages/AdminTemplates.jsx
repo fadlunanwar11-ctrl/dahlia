@@ -396,7 +396,31 @@ function AdminTemplates() {
     }));
   }
 \n  function openPreview() {
-    window.open(previewUrl, "_blank", "noopener,noreferrer");
+    const previewDraft = {
+      template: {
+        ...form,
+        slug: previewSlug,
+        design: form.design,
+        assets: { ...emptyTemplate.assets, ...form.assets },
+        visualLayout: form.visualLayout || {},
+      },
+      invitation: {
+        ...previewInvitation,
+        cover: { ...previewInvitation.cover, imageData: form.assets.cover || previewInvitation.cover?.imageData || "" },
+        templateSlug: previewSlug,
+      },
+      updatedAt: Date.now(),
+    };
+
+    try {
+      // Simpan snapshot terbaru sebelum tab preview dibuka agar semua data URL aset ikut terbawa.
+      localStorage.setItem(`${PREVIEW_STORAGE_PREFIX}${previewSlug}`, JSON.stringify(previewDraft));
+      previewChannelRef.current?.postMessage({ slug: previewSlug, draft: previewDraft });
+      window.open(previewUrl, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      console.error("Preview tidak dapat dibuka dengan draft terbaru.", error);
+      setNotice("Gagal menyiapkan preview. Penyimpanan browser mungkin penuh.");
+    }
   }
 
   async function copyPreviewUrl() {
