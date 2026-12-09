@@ -30,6 +30,7 @@ function InvitationPageContent({
   coverOnly = false,
   showOpenButton = false,
   onOpen,
+  templateOverride = null,
 }) {
   const {
     couple = {},
@@ -40,7 +41,7 @@ function InvitationPageContent({
     gift = {},
     design: invitationDesign = {},
   } = invitation;
-  const managedTemplate = readManagedTemplate(invitation.templateSlug || "rose-garden");
+  const managedTemplate = templateOverride || readManagedTemplate(invitation.templateSlug || "rose-garden");
   const design = {
     ...defaultTemplateDesign,
     ...managedTemplate?.design,
