@@ -33,6 +33,15 @@
 }
 
 @layer components {
+  @media (max-width: 1023px) {
+    .dashboard-heading {
+      align-items: flex-start;
+    }
+    .dashboard-heading button {
+      padding: 0.55rem;
+      font-size: 0;
+    }
+  }
   .dashboard-mobile-title { @apply hidden; }
   .dashboard-content { @apply min-w-0; }
   .dashboard-heading { @apply flex items-start justify-between gap-4; }

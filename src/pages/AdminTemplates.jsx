@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   Plus, Search, Pencil, Trash2, Eye, EyeOff, Save, X,
   Palette, Type, Frame, Flower2, Image as ImageIcon,
