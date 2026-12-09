@@ -166,7 +166,7 @@ function AdminTemplates() {
 
   const previewSlug = slugify(form.slug || form.name) || "preview-template";
   const previewUrl = `/admin/template-preview/${previewSlug}`;
-  const previewInvitation = {
+  const previewInvitation = useMemo(() => ({
     couple: { groomName: "Adrian", brideName: "Amelia" },
     event: {
       date: "2027-12-12",
@@ -189,7 +189,7 @@ function AdminTemplates() {
     gift: { bankName: "Bank Dahlia", accountNumber: "1234567890", accountHolder: "Amelia" },
     design: {},
     templateSlug: previewSlug,
-  };
+  }), [previewSlug]);
 
   useEffect(() => {
     if (!("BroadcastChannel" in window)) return undefined;
@@ -221,7 +221,7 @@ function AdminTemplates() {
     } catch (error) {
       console.error("Draft preview tidak dapat disimpan.", error);
     }
-  }, [editing, form, previewSlug]);
+  }, [editing, form, previewSlug, previewInvitation]);
 
   function openPreview() {
     window.open(previewUrl, "_blank", "noopener,noreferrer");
