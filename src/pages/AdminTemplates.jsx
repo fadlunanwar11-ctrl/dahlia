@@ -276,7 +276,7 @@ function AdminTemplates() {
 
   const previewSlug = slugify(form.slug || form.name) || "preview-template";
   const previewUrl = `/admin/template-preview/${previewSlug}`;
-  const previewInvitation = useMemo(() => ({
+  const [previewInvitation, setPreviewInvitation] = useState(() => ({
     couple: { groomName: "Adrian", brideName: "Amelia" },
     event: {
       date: "2027-12-12",
@@ -299,7 +299,7 @@ function AdminTemplates() {
     gift: { bankName: "Bank Dahlia", accountNumber: "1234567890", accountHolder: "Amelia" },
     design: {},
     templateSlug: previewSlug,
-  }), [previewSlug]);
+  }));
 
   useEffect(() => {
     if (!("BroadcastChannel" in window)) return undefined;
@@ -333,7 +333,7 @@ function AdminTemplates() {
     }
   }, [editing, form, previewSlug, previewInvitation]);
 
-  function openPreview() {
+  function updatePreviewText(field, value) {\n    const [group, key] = field.split(".");\n    setPreviewInvitation((current) => ({\n      ...current,\n      [group]: { ...current[group], [key]: value },\n    }));\n  }\n\n  function openPreview() {
     window.open(previewUrl, "_blank", "noopener,noreferrer");
   }
 
