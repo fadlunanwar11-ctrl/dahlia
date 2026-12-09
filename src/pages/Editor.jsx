@@ -271,11 +271,20 @@ function Editor() {
 
   const managedTemplates = readManagedTemplates();
   const availableTemplates = [
-    ...templates.map((template) => managedTemplates.find((item) => item.slug === template.slug) || template),
-    ...managedTemplates.filter((item) => !templates.some((template) => template.slug === item.slug) && item.status === "published"),
+    ...templates
+      .map((template) => managedTemplates.find((item) => item.slug === template.slug) || template)
+      .filter((template) => template.status !== "draft"),
+    ...managedTemplates.filter(
+      (item) =>
+        item.status === "published" &&
+        !templates.some((template) => template.slug === item.slug),
+    ),
   ];
-  const selectedTemplate = availableTemplates.find((template) => template.slug === invitation.templateSlug);
-  const design = { ...defaultTemplateDesign, ...selectedTemplate?.design, ...invitation.design };
+  // Keep an already-selected draft template renderable for an existing invitation,
+  // but do not offer it as a new choice in the selector.
+  const selectedTemplate =
+    managedTemplates.find((template) => template.slug === invitation.templateSlug) ||
+    templates.find((template) => template.slug === invitation.templateSlug);
   const { couple, event, cover, gift, parents, loveStory } = invitation;
 
   return (
@@ -755,6 +764,7 @@ function Editor() {
               invitation={invitation}
               guestName={cover.guestName}
               preview
+              templateOverride={selectedTemplate}
             />
 
             <button
