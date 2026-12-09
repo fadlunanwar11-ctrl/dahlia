@@ -146,7 +146,7 @@ function InvitationPageContent({
         "--inv-floral-bottom": `url(${JSON.stringify(templateAssets.floralBottom || defaultFloralBottom)})`,
       }}
     >
-      <style>{Object.entries(managedTemplate?.visualLayout || templateAssets.visualLayout || {}).map(([id, value]) => {
+      <style>{`${Object.entries(managedTemplate?.visualLayout || templateAssets.visualLayout || {}).map(([id, value]) => {
         const selector = ({
           cover: ".invitation-cover-frame",
           opening: ".invitation-opening",
@@ -157,7 +157,15 @@ function InvitationPageContent({
           gift: ".invitation-gift",
         })[id];
         return selector ? `.visual-editor-active ${selector}{transform:translate(${value.x || 0}px,${value.y || 0}px) scale(${value.scale || 1}) rotate(${value.rotate || 0}deg);transform-origin:center;}` : "";
-      }).join("\\n")}.visual-editor-active .invitation-asset-edit{position:relative;display:block;cursor:pointer;}.visual-editor-active .invitation-asset-edit input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}.visual-editor-active .invitation-asset-edit:hover{outline:2px dashed #a76d72;outline-offset:3px;}.visual-editor-active [data-visual-id]{cursor:pointer;}.visual-editor-active [data-visual-text]{cursor:text;outline:1px dashed transparent;}.visual-editor-active [data-visual-text]:hover{outline-color:#c69a9d;background:rgba(255,255,255,.35);}.visual-editor-active [data-visual-id]:hover{outline:2px dashed #a76d72;outline-offset:4px;}.visual-editor-active .visual-selected{outline:3px solid #a76d72;outline-offset:5px;}</style>
+      }).join("\\n")}
+.visual-editor-active .invitation-asset-edit{position:relative;display:block;cursor:pointer;}
+.visual-editor-active .invitation-asset-edit input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+.visual-editor-active .invitation-asset-edit:hover{outline:2px dashed #a76d72;outline-offset:3px;}
+.visual-editor-active [data-visual-id]{cursor:pointer;}
+.visual-editor-active [data-visual-text]{cursor:text;outline:1px dashed transparent;}
+.visual-editor-active [data-visual-text]:hover{outline-color:#c69a9d;background:rgba(255,255,255,.35);}
+.visual-editor-active [data-visual-id]:hover{outline:2px dashed #a76d72;outline-offset:4px;}
+.visual-editor-active .visual-selected{outline:3px solid #a76d72;outline-offset:5px;}`}</style>
       <section className="invitation-cover">
         <div data-visual-id="cover" className={visualEditor && selectedVisualElement === "cover" ? "invitation-cover-frame visual-selected" : "invitation-cover-frame"}>
           {design.ornaments !== false && (
