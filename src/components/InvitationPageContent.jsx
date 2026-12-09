@@ -118,7 +118,7 @@ function InvitationPageContent({
   return (
     <div
       className={`invitation-page-content template-${invitation.templateSlug || "rose-garden"}${preview ? " is-preview" : ""}${visualEditor ? " visual-editor-active" : ""}`}
-      onClick={visualEditor ? (event) => {
+      onInput={visualEditor ? (event) => {\n        const editable = event.target.closest("[data-visual-text]");\n        if (editable) onEditVisualText?.(editable.dataset.visualText, editable.innerText);\n      } : undefined}\n      onClick={visualEditor ? (event) => {
         const target = event.target.closest("[data-visual-id]");
         if (target) {
           event.preventDefault();
@@ -151,7 +151,7 @@ function InvitationPageContent({
           gift: ".invitation-gift",
         })[id];
         return selector ? `.visual-editor-active ${selector}{transform:translate(${value.x || 0}px,${value.y || 0}px) scale(${value.scale || 1}) rotate(${value.rotate || 0}deg);transform-origin:center;}` : "";
-      }).join("\\n")}.visual-editor-active [data-visual-id]{cursor:pointer;}.visual-editor-active [data-visual-id]:hover{outline:2px dashed #a76d72;outline-offset:4px;}.visual-editor-active .visual-selected{outline:3px solid #a76d72;outline-offset:5px;}</style>
+      }).join("\\n")}.visual-editor-active [data-visual-id]{cursor:pointer;}.visual-editor-active [data-visual-text]{cursor:text;outline:1px dashed transparent;}.visual-editor-active [data-visual-text]:hover{outline-color:#c69a9d;background:rgba(255,255,255,.35);}.visual-editor-active [data-visual-id]:hover{outline:2px dashed #a76d72;outline-offset:4px;}.visual-editor-active .visual-selected{outline:3px solid #a76d72;outline-offset:5px;}</style>
       <section className="invitation-cover">
         <div data-visual-id="cover" className={visualEditor && selectedVisualElement === "cover" ? "invitation-cover-frame visual-selected" : "invitation-cover-frame"}>
           {design.ornaments !== false && (
@@ -176,17 +176,17 @@ function InvitationPageContent({
             <p className="invitation-cover-intro">
               Together with our beloved families
             </p>
-            <h1>{couple.groomName || "Mempelai Pria"}</h1>
+            <h1><span data-visual-text="couple.groomName" contentEditable={visualEditor} suppressContentEditableWarning>{couple.groomName || "Mempelai Pria"}</span></h1>
             <Heart className="invitation-cover-heart" size={25} />
-            <h1>{couple.brideName || "Mempelai Wanita"}</h1>
+            <h1><span data-visual-text="couple.brideName" contentEditable={visualEditor} suppressContentEditableWarning>{couple.brideName || "Mempelai Wanita"}</span></h1>
             <div className="invitation-cover-divider">
               <span>✿</span>
             </div>
             <p className="invitation-cover-date">{formattedDate}</p>
             <p>{event.time || "Waktu acara"}</p>
             <div className="invitation-cover-venue">
-              <strong>{event.venue || "Nama tempat"}</strong>
-              <span>{event.address || "Alamat acara"}</span>
+              <strong><span data-visual-text="event.venue" contentEditable={visualEditor} suppressContentEditableWarning>{event.venue || "Nama tempat"}</span></strong>
+              <span><span data-visual-text="event.address" contentEditable={visualEditor} suppressContentEditableWarning>{event.address || "Alamat acara"}</span></span>
             </div>
             <div className="invitation-cover-guest">
               <span>Dear</span>
@@ -232,13 +232,13 @@ function InvitationPageContent({
               <h2>Dengan penuh rasa syukur</h2>
               <div className="invitation-parent-columns">
                 <div>
-                  <p>{parents.groomFather || "Nama Ayah"}</p>
-                  <p>{parents.groomMother || "Nama Ibu"}</p>
+                  <p><span data-visual-text="parents.groomFather" contentEditable={visualEditor} suppressContentEditableWarning>{parents.groomFather || "Nama Ayah"}</span></p>
+                  <p><span data-visual-text="parents.groomMother" contentEditable={visualEditor} suppressContentEditableWarning>{parents.groomMother || "Nama Ibu"}</span></p>
                 </div>
                 <span>&</span>
                 <div>
-                  <p>{parents.brideFather || "Nama Ayah"}</p>
-                  <p>{parents.brideMother || "Nama Ibu"}</p>
+                  <p><span data-visual-text="parents.brideFather" contentEditable={visualEditor} suppressContentEditableWarning>{parents.brideFather || "Nama Ayah"}</span></p>
+                  <p><span data-visual-text="parents.brideMother" contentEditable={visualEditor} suppressContentEditableWarning>{parents.brideMother || "Nama Ibu"}</span></p>
                 </div>
               </div>
             </section>
@@ -338,9 +338,9 @@ function InvitationPageContent({
             <section data-visual-id="gift" className={visualEditor && selectedVisualElement === "gift" ? "invitation-content-section invitation-gift visual-selected" : "invitation-content-section invitation-gift"}>
               <span className="invitation-section-label">TANDA KASIH</span>
               <h2>Wedding Gift</h2>
-              <strong>{gift.bankName || "Nama Bank"}</strong>
-              <p>{gift.accountNumber || "Nomor Rekening"}</p>
-              <small>{gift.accountHolder || "Pemilik Rekening"}</small>
+              <strong><span data-visual-text="gift.bankName" contentEditable={visualEditor} suppressContentEditableWarning>{gift.bankName || "Nama Bank"}</span></strong>
+              <p><span data-visual-text="gift.accountNumber" contentEditable={visualEditor} suppressContentEditableWarning>{gift.accountNumber || "Nomor Rekening"}</span></p>
+              <small><span data-visual-text="gift.accountHolder" contentEditable={visualEditor} suppressContentEditableWarning>{gift.accountHolder || "Pemilik Rekening"}</span></small>
               {gift.accountNumber && (
                 <button type="button" onClick={copyGiftAccount}>
                   Salin Nomor Rekening
