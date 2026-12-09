@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, FileSpreadsheet, MessageCircle, Pencil, Trash2, Users, X } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
 
@@ -21,6 +21,46 @@ function Guests() {
     }
   });
 
+  const [wishes, setWishes] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("dahlia-wishes")) || [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    function syncWishes(event) {
+      if (event.key !== "dahlia-wishes") return;
+      try {
+        setWishes(event.newValue ? JSON.parse(event.newValue) : []);
+      } catch {
+        setWishes([]);
+      }
+    }
+
+    window.addEventListener("storage", syncWishes);
+    if ("BroadcastChannel" in window) {
+      const channel = new BroadcastChannel("dahlia-rsvp");
+      channel.onmessage = ({ data }) => {
+        if (data?.id) {
+          setWishes((previous) => {
+            const updated = [data, ...previous.filter((wish) => wish.id !== data.id)];
+            localStorage.setItem("dahlia-wishes", JSON.stringify(updated));
+            return updated;
+          });
+        }
+      };
+      return () => {
+        window.removeEventListener("storage", syncWishes);
+        channel.close();
+      };
+    }
+    return () => window.removeEventListener("storage", syncWishes);
+  }, []);
+
+  const attendingWishes = wishes.filter((wish) => wish.attendance === "Ya, hadir");
+  const attendingCount = attendingWishes.reduce((total, wish) => total + Number(wish.guestCount || 1), 0);
   const [guestName, setGuestName] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editingName, setEditingName] = useState("");
@@ -225,6 +265,41 @@ function Guests() {
                     </button>
                   </div>
                 </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="guest-list-section mt-6">
+          <div className="guest-list-heading">
+            <div>
+              <h2>Konfirmasi Kehadiran</h2>
+              <p className="mt-1 text-sm text-dahlia-muted">Rekap RSVP dan ucapan dari halaman undangan publik.</p>
+            </div>
+            <span>{wishes.length} respons</span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+            <div className="rounded-xl bg-dahlia-cream p-4"><strong className="block text-2xl">{attendingCount}</strong><span className="text-xs text-dahlia-muted">Tamu akan hadir</span></div>
+            <div className="rounded-xl bg-dahlia-cream p-4"><strong className="block text-2xl">{attendingWishes.length}</strong><span className="text-xs text-dahlia-muted">Konfirmasi hadir</span></div>
+            <div className="rounded-xl bg-dahlia-cream p-4"><strong className="block text-2xl">{wishes.filter((wish) => wish.attendance !== "Ya, hadir").length}</strong><span className="text-xs text-dahlia-muted">Belum / tidak hadir</span></div>
+          </div>
+
+          {wishes.length === 0 ? (
+            <p className="guest-empty">Belum ada konfirmasi atau ucapan dari tamu.</p>
+          ) : (
+            <div className="mt-4 divide-y divide-dahlia-rose/10">
+              {wishes.map((wish) => (
+                <article className="py-4" key={wish.id}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <strong>{wish.name}</strong>
+                      <p className="mt-1 text-xs text-dahlia-muted">{wish.attendance}{wish.guestCount > 0 ? " · " + wish.guestCount + " orang" : ""}</p>
+                    </div>
+                    <span className="rounded-full bg-dahlia-cream px-3 py-1 text-xs text-dahlia-rose">{wish.attendance === "Ya, hadir" ? "Hadir" : "Tidak hadir / belum pasti"}</span>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm">{wish.message}</p>
+                </article>
               ))}
             </div>
           )}
