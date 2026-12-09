@@ -4,6 +4,7 @@ import {
   Palette, Type, Frame, Flower2, Image as ImageIcon,
 } from "lucide-react";
 import templates from "../data/templates";
+import InvitationPageContent from "../components/InvitationPageContent";
 
 const STORAGE_KEY = "dahlia-admin-templates";
 
@@ -287,31 +288,52 @@ function AdminTemplates() {
 
             <aside className="space-y-4">
               <div className="sticky top-5 rounded-2xl bg-[#f8f6f3] p-4">
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#817774]">Live preview</span>
+                <div className="mb-3 flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#817774]">Live preview</span>
+                    <p className="mt-1 text-[11px] text-[#817774]">Renderer undangan asli Dahlia</p>
+                  </div>
                   <Flower2 size={17} className="text-[#a76d72]" />
                 </div>
-                <div
-                  className="relative grid min-h-[430px] place-items-center overflow-hidden p-6 text-center shadow-sm"
-                  style={{
-                    background: form.design.backgroundColor,
-                    color: form.design.textColor,
-                    fontFamily: `"${form.design.bodyFont}", sans-serif`,
-                    border: form.design.frameStyle === "none" ? "none" : `3px ${form.design.frameStyle === "double" ? "double" : "solid"} ${form.design.frameColor}`,
-                    borderRadius: form.design.frameStyle === "rounded" ? "28px" : "4px",
-                  }}
-                >
-                  {form.design.ornaments && <Flower2 className="absolute left-4 top-4 text-[#a76d72]" size={35} />}
-                  {form.design.ornaments && <Flower2 className="absolute bottom-4 right-4 rotate-180 text-[#a76d72]" size={35} />}
-                  <div>
-                    <p className="text-[9px] font-bold uppercase tracking-[0.25em]" style={{ color: form.design.primaryColor }}>The Wedding Of</p>
-                    <h3 className="my-5 text-3xl" style={{ color: form.design.textColor, fontFamily: `"${form.design.headingFont}", serif` }}>{form.name || "Nama Pasangan"}</h3>
-                    <div className="mx-auto my-4 h-px w-16" style={{ background: form.design.primaryColor }} />
-                    <p className="text-xs">Save the date</p>
-                    <p className="mt-2 text-[10px]">12 · 12 · 2027</p>
+                <div className="max-h-[78vh] overflow-y-auto rounded-xl border border-black/10 bg-white shadow-sm">
+                  <div className="mx-auto w-full max-w-[390px]">
+                    <InvitationPageContent
+                      preview
+                      guestName="Nama Tamu"
+                      invitation={{
+                        couple: { groomName: "Adrian", brideName: "Amelia" },
+                        event: {
+                          date: "2027-12-12",
+                          time: "09:00",
+                          venue: "The Grand Wedding Hall",
+                          address: "Kebumen, Jawa Tengah",
+                        },
+                        cover: { imageData: form.assets.cover || "" },
+                        parents: {
+                          groomFather: "Bapak Ahmad",
+                          groomMother: "Ibu Siti",
+                          brideFather: "Bapak Budi",
+                          brideMother: "Ibu Rina",
+                        },
+                        loveStory: [
+                          { id: 1, title: "Awal Pertemuan", date: "2022-02-14", description: "Dari pertemuan sederhana, tumbuh cerita yang istimewa." },
+                          { id: 2, title: "Hari Lamaran", date: "2026-06-20", description: "Dengan restu keluarga, kami memantapkan langkah bersama." },
+                        ],
+                        gallery: [],
+                        gift: { bankName: "Bank Dahlia", accountNumber: "1234567890", accountHolder: "Amelia" },
+                        design: {},
+                        templateSlug: slugify(form.slug || form.name) || "rose-garden",
+                      }}
+                      templateOverride={{
+                        ...form,
+                        slug: slugify(form.slug || form.name) || "rose-garden",
+                        design: form.design,
+                        assets: form.assets,
+                      }}
+                    />
                   </div>
                 </div>
-                <p className="mt-3 text-center text-xs leading-5 text-[#817774]">Preview konsep visual. Pengaturan warna, font, frame, dan ornamen akan diterapkan pada undangan yang menggunakan template ini.</p>
+                <p className="mt-3 text-center text-xs leading-5 text-[#817774]">Perubahan warna, font, frame, dan ornamen langsung dirender pada seluruh bagian undangan. Simpan untuk menerapkannya ke template.</p>
               </div>
             </aside>
           </div>
