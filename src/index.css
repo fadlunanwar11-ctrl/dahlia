@@ -243,6 +243,18 @@
     border-style: var(--inv-frame-style);
     border-radius: var(--inv-frame-radius);
   }
+  .invitation-cover-frame::before {
+    position: absolute;
+    z-index: 15;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background-image: var(--inv-frame-image, none);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    opacity: 0.9;
+  }
   .invitation-content-section {
     position: relative;
     isolation: isolate;
