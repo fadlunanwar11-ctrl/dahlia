@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus, Search, Pencil, Trash2, Eye, EyeOff, Save, X,
-  Palette, Type, Frame, Flower2, Image as ImageIcon, ExternalLink, Copy, Upload, Check, Library, Trash,
+  Palette, Type, Frame, Flower2, ExternalLink, Copy, Upload, Check, Library, Trash,
 } from "lucide-react";
 import templates from "../data/templates";
 import InvitationPageContent from "../components/InvitationPageContent";
