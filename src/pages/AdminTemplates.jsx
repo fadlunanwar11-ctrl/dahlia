@@ -109,7 +109,7 @@ function AdminTemplates() {
   const [restoredDraft] = useState(readRequestedPreviewDraft);
   const [items, setItems] = useState(readTemplates);
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState(() => restoredDraft?.template?.id || null);
+  const [editing, setEditing] = useState(() => restoredDraft?.template ? (restoredDraft.template.id || "new") : null);
   const [form, setForm] = useState(() => restoredDraft?.template ? {
     ...emptyTemplate,
     ...restoredDraft.template,
@@ -326,7 +326,7 @@ function AdminTemplates() {
   const previewSlug = slugify(form.slug || form.name) || "preview-template";
   const previewUrl = `/admin/template-preview/${previewSlug}`;
   const [previewInvitation, setPreviewInvitation] = useState(
-    () => restoredDraft?.invitation || createPreviewInvitation(previewSlug)
+    () => restoredDraft?.invitation || createPreviewInvitation(restoredDraft?.template?.slug || "rose-garden")
   );
 
   useEffect(() => {
