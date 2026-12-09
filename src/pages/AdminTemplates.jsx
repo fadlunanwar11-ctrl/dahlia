@@ -311,7 +311,7 @@ function AdminTemplates() {
                     <p className="mt-2 text-[10px]">12 · 12 · 2027</p>
                   </div>
                 </div>
-                <p className="mt-3 text-center text-xs leading-5 text-[#817774]">Preview konsep visual. Renderer undangan akan dihubungkan pada tahap integrasi.</p>
+                <p className="mt-3 text-center text-xs leading-5 text-[#817774]">Preview konsep visual. Pengaturan warna, font, frame, dan ornamen akan diterapkan pada undangan yang menggunakan template ini.</p>
               </div>
             </aside>
           </div>
@@ -356,7 +356,7 @@ function AdminTemplates() {
           {filtered.length === 0 && <p className="p-10 text-center text-sm text-[#817774]">Tidak ada template yang cocok dengan pencarian.</p>}
         </div>
       </section>
-      <p className="text-xs leading-5 text-[#817774]">Catatan: data manager saat ini disimpan di localStorage browser. Status Published belum otomatis mengubah katalog publik. Integrasi katalog dan renderer menjadi tahap berikutnya.</p>
+      <p className="text-xs leading-5 text-[#817774]">Catatan: data manager tersimpan di localStorage browser ini. Template Published akan muncul di katalog pada browser yang sama. Sinkronisasi lintas perangkat memerlukan backend/database.</p>
     </div>
   );
 }
