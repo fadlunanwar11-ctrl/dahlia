@@ -163,11 +163,10 @@ function InvitationPageContent({
             </>
           )}
           {coverImage && (
-            <img
-              src={coverImage}
-              className="invitation-cover-photo"
-              alt=""
-            />
+            <label className={visualEditor ? "invitation-asset-edit invitation-cover-asset" : ""}>
+              <img src={coverImage} className="invitation-cover-photo" alt="" />
+              {visualEditor && <input aria-label="Ganti foto cover" type="file" accept="image/*" onChange={(e) => { const file=e.target.files?.[0]; if(file){const reader=new FileReader();reader.onload=()=>onEditVisualAsset?.("cover",reader.result);reader.readAsDataURL(file);} e.target.value=""; }} />}
+            </label>
           )}
           <div className="invitation-cover-content">
             <span className="invitation-cover-eyebrow">
