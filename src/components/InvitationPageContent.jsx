@@ -1,7 +1,27 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, Clock3, Heart, MapPin } from "lucide-react";
-import floralTop from "../assets/floral_top.png";
-import floralBottom from "../assets/floral_bottom.png";
+import defaultFloralTop from "../assets/floral_top.png";
+import defaultFloralBottom from "../assets/floral_bottom.png";
+
+const defaultTemplateDesign = {
+  primaryColor: "#a76d72",
+  backgroundColor: "#fffdfb",
+  textColor: "#332c2b",
+  headingFont: "Playfair Display",
+  bodyFont: "DM Sans",
+  frameColor: "#b89b68",
+  frameStyle: "double",
+  ornaments: true,
+};
+
+function readManagedTemplate(slug) {
+  try {
+    const managedTemplates = JSON.parse(localStorage.getItem("dahlia-admin-templates")) || [];
+    return managedTemplates.find((template) => template.slug === slug) || null;
+  } catch {
+    return null;
+  }
+}
 
 function InvitationPageContent({
   invitation,
@@ -18,8 +38,18 @@ function InvitationPageContent({
     parents = {},
     loveStory = [],
     gift = {},
-    design = {},
+    design: invitationDesign = {},
   } = invitation;
+  const managedTemplate = readManagedTemplate(invitation.templateSlug || "rose-garden");
+  const design = {
+    ...defaultTemplateDesign,
+    ...managedTemplate?.design,
+    ...invitationDesign,
+  };
+  const templateAssets = managedTemplate?.assets || {};
+  const floralTop = templateAssets.floralTop || defaultFloralTop;
+  const floralBottom = templateAssets.floralBottom || defaultFloralBottom;
+  const coverImage = cover.imageData || templateAssets.cover;
   const [remaining, setRemaining] = useState({
     days: 0,
     hours: 0,
@@ -90,25 +120,27 @@ function InvitationPageContent({
         "--inv-text": design.textColor || "#332c2b",
         "--inv-heading-font": `"${design.headingFont || "Playfair Display"}", serif`,
         "--inv-body-font": `"${design.bodyFont || "DM Sans"}", sans-serif`,
+        "--inv-frame-color": design.frameColor || "#b89b68",
+        "--inv-frame-style": design.frameStyle === "none" ? "none" : design.frameStyle === "double" ? "double" : "solid",
+        "--inv-frame-radius": design.frameStyle === "rounded" ? "28px" : "10px",
+        "--inv-ornament-opacity": design.ornaments === false ? 0 : 1,
+        "--inv-floral-top": `url(${JSON.stringify(templateAssets.floralTop || defaultFloralTop)})`,
+        "--inv-floral-bottom": `url(${JSON.stringify(templateAssets.floralBottom || defaultFloralBottom)})`,
       }}
     >
       <section className="invitation-cover">
         <div className="invitation-cover-frame">
-          <img src={floralTop} className="invitation-floral top-left" alt="" />
-          <img src={floralTop} className="invitation-floral top-right" alt="" />
-          <img
-            src={floralBottom}
-            className="invitation-floral bottom-left"
-            alt=""
-          />
-          <img
-            src={floralBottom}
-            className="invitation-floral bottom-right"
-            alt=""
-          />
-          {cover.imageData && (
+          {design.ornaments !== false && (
+            <>
+              <img src={floralTop} className="invitation-floral top-left" alt="" />
+              <img src={floralTop} className="invitation-floral top-right" alt="" />
+              <img src={floralBottom} className="invitation-floral bottom-left" alt="" />
+              <img src={floralBottom} className="invitation-floral bottom-right" alt="" />
+            </>
+          )}
+          {coverImage && (
             <img
-              src={cover.imageData}
+              src={coverImage}
               className="invitation-cover-photo"
               alt=""
             />
