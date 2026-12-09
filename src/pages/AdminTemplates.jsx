@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus, Search, Pencil, Trash2, Eye, EyeOff, Save, X,
-  Palette, Type, Frame, Flower2, ExternalLink, Copy, Upload, Check, Library, Trash,
+  Palette, Type, Frame, Flower2, ExternalLink, Copy, Upload, Check, Library, Trash, RotateCw,
 } from "lucide-react";
 import templates from "../data/templates";
 import InvitationPageContent from "../components/InvitationPageContent";
@@ -153,6 +153,45 @@ function AdminTemplates() {
     updateAsset(slot, asset.dataUrl);
     setActiveAssetSlot(slot);
     setNotice(asset.name + " dipakai untuk " + assetSlotLabels[slot] + ".");
+  }
+
+  function rotateMediaAsset(asset) {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalHeight;
+      canvas.height = image.naturalWidth;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        setNotice("Browser tidak dapat memproses gambar ini.");
+        return;
+      }
+      context.translate(canvas.width / 2, canvas.height / 2);
+      context.rotate(Math.PI / 2);
+      context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2);
+      try {
+        const rotatedDataUrl = canvas.toDataURL(asset.type);
+        const nextItems = mediaItems.map((item) =>
+          item.id === asset.id ? { ...item, dataUrl: rotatedDataUrl } : item
+        );
+        if (saveMediaLibrary(nextItems)) {
+          setForm((current) => ({
+            ...current,
+            assets: Object.fromEntries(
+              Object.entries(current.assets).map(([slot, value]) => [
+                slot,
+                value === asset.dataUrl ? rotatedDataUrl : value,
+              ])
+            ),
+          }));
+          setNotice("Foto berhasil diputar 90° searah jarum jam.");
+        }
+      } catch {
+        setNotice("Gagal memutar gambar. Coba gunakan file dengan ukuran lebih kecil.");
+      }
+    };
+    image.onerror = () => setNotice("Gambar tidak dapat dibaca untuk diputar.");
+    image.src = asset.dataUrl;
   }
 
   function removeMediaAsset(asset) {
@@ -418,7 +457,7 @@ function AdminTemplates() {
                     {mediaItems.map((asset) => (
                       <article key={asset.id} className="overflow-hidden rounded-xl border border-black/10 bg-white">
                         <img src={asset.dataUrl} alt={asset.name} className="h-24 w-full bg-[#f8f2ed] object-contain p-2" />
-                        <div className="p-2"><p className="truncate text-[10px] font-semibold text-[#665b57]" title={asset.name}>{asset.name}</p><button type="button" onClick={() => applyMediaAsset(asset, activeAssetSlot)} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-[#a76d72] px-2 py-2 text-[10px] font-semibold text-white"><Check size={12} /> Gunakan</button><button type="button" onClick={() => removeMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-red-600"><Trash size={12} /> Hapus</button></div>
+                        <div className="p-2"><p className="truncate text-[10px] font-semibold text-[#665b57]" title={asset.name}>{asset.name}</p><button type="button" onClick={() => applyMediaAsset(asset, activeAssetSlot)} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-[#a76d72] px-2 py-2 text-[10px] font-semibold text-white"><Check size={12} /> Gunakan</button><button type="button" onClick={() => rotateMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-black/10 px-2 py-1.5 text-[10px] font-semibold text-[#665b57] hover:bg-[#f8f6f3]"><RotateCw size={12} /> Putar 90°</button><button type="button" onClick={() => removeMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-red-600"><Trash size={12} /> Hapus</button></div>
                       </article>
                     ))}
                   </div> : <p className="rounded-xl bg-[#f8f6f3] p-4 text-xs text-[#817774]">Library masih kosong. Upload gambar pertama untuk mulai menyusun desain.</p>}
