@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus, Search, Pencil, Trash2, Eye, EyeOff, Save, X,
   Palette, Type, Frame, Flower2, Image as ImageIcon, ExternalLink, Copy,
@@ -63,6 +63,7 @@ function AdminTemplates() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyTemplate);
   const [notice, setNotice] = useState("");
+  const previewChannelRef = useRef(null);
 
   const filtered = useMemo(
     () => items.filter((item) =>
@@ -191,6 +192,15 @@ function AdminTemplates() {
   };
 
   useEffect(() => {
+    if (!("BroadcastChannel" in window)) return undefined;
+    previewChannelRef.current = new BroadcastChannel("dahlia-template-preview");
+    return () => {
+      previewChannelRef.current?.close();
+      previewChannelRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!editing) return;
     try {
       const previewDraft = {
@@ -207,12 +217,7 @@ function AdminTemplates() {
         updatedAt: Date.now(),
       };
       localStorage.setItem(`${PREVIEW_STORAGE_PREFIX}${previewSlug}`, JSON.stringify(previewDraft));
-      // BroadcastChannel memberi update instan ke tab preview, termasuk saat slug sedang diganti.
-      if ("BroadcastChannel" in window) {
-        const channel = new BroadcastChannel("dahlia-template-preview");
-        channel.postMessage({ slug: previewSlug, draft: previewDraft });
-        channel.close();
-      }
+      previewChannelRef.current?.postMessage({ slug: previewSlug, draft: previewDraft });
     } catch (error) {
       console.error("Draft preview tidak dapat disimpan.", error);
     }
