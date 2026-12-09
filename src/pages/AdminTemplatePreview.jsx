@@ -41,15 +41,16 @@ function readPreview(slug) {
 
 function AdminTemplatePreview() {
   const { slug } = useParams();
+  return <AdminTemplatePreviewContent key={slug} slug={slug} />;
+}
+
+function AdminTemplatePreviewContent({ slug }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState("desktop");
   const [draft, setDraft] = useState(() => readPreview(slug));
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    // Baca ulang berdasarkan slug setiap kali halaman preview dibuka atau URL berubah.
-    setDraft(readPreview(slug));
-
     function refreshCurrentDraft() {
       setDraft(readPreview(slug));
     }
