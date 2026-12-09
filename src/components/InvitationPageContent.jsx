@@ -47,11 +47,11 @@ function InvitationPageContent({
     design: invitationDesign = {},
   } = invitation;
   const managedTemplate = templateOverride || readManagedTemplate(invitation.templateSlug || "rose-garden");
-  const design = {
-    ...defaultTemplateDesign,
-    ...managedTemplate?.design,
-    ...invitationDesign,
-  };
+  // Saat merender template manager preview, konfigurasi template yang sedang diedit
+  // harus menang atas konfigurasi desain undangan contoh.
+  const design = templateOverride
+    ? { ...defaultTemplateDesign, ...invitationDesign, ...templateOverride.design }
+    : { ...defaultTemplateDesign, ...managedTemplate?.design, ...invitationDesign };
   const templateAssets = managedTemplate?.assets || {};
   const floralTop = templateAssets.floralTop || defaultFloralTop;
   const floralBottom = templateAssets.floralBottom || defaultFloralBottom;
@@ -132,6 +132,9 @@ function InvitationPageContent({
         }
       } : undefined}
       style={{
+        color: design.textColor || "#332c2b",
+        backgroundColor: design.backgroundColor || "#fffdfb",
+        fontFamily: `"${design.bodyFont || "DM Sans"}", sans-serif`,
         "--inv-primary": design.primaryColor || "#a76d72",
         "--inv-background": design.backgroundColor || "#fffdfb",
         "--inv-text": design.textColor || "#332c2b",
