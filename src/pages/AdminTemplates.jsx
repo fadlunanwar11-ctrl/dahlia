@@ -394,14 +394,36 @@ function AdminTemplates() {
               </section>
 
               <section className="space-y-4">
-                <SectionTitle icon={ImageIcon} title="Aset template (URL)" />
-                <p className="text-xs leading-5 text-[#817774]">Untuk tahap awal, masukkan URL gambar yang sudah tersedia. Upload file lokal dan penyimpanan aset akan dibuat pada tahap berikutnya.</p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Cover image URL"><input value={form.assets.cover} onChange={(event) => updateAsset("cover", event.target.value)} placeholder="https://..." className={inputClass} /></Field>
-                  <Field label="Floral top URL"><input value={form.assets.floralTop} onChange={(event) => updateAsset("floralTop", event.target.value)} placeholder="https://..." className={inputClass} /></Field>
-                  <Field label="Floral bottom URL"><input value={form.assets.floralBottom} onChange={(event) => updateAsset("floralBottom", event.target.value)} placeholder="https://..." className={inputClass} /></Field>
-                  <Field label="Frame asset URL"><input value={form.assets.frame} onChange={(event) => updateAsset("frame", event.target.value)} placeholder="https://..." className={inputClass} /></Field>
+                <SectionTitle icon={Library} title="Asset Library" />
+                <div className="rounded-xl border border-dashed border-[#a76d72]/35 bg-[#fcfaf8] p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div><p className="text-sm font-semibold text-[#665b57]">Tambahkan aset desain</p><p className="mt-1 text-xs text-[#817774]">Upload PNG, JPG, atau WebP. Maksimal 700 KB per file.</p></div>
+                    <button type="button" onClick={() => uploadInputRef.current?.click()} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#a76d72] px-4 py-2.5 text-xs font-semibold text-white"><Upload size={14} /> Upload gambar</button>
+                    <input ref={uploadInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadAsset} className="hidden" />
+                  </div>
                 </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {Object.entries(assetSlotLabels).map(([slot, label]) => (
+                    <div key={slot} className="rounded-xl border border-black/10 p-3">
+                      <div className="mb-2 flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#665b57]">{label}</span>{form.assets[slot] && <button type="button" onClick={() => updateAsset(slot, "")} className="text-[10px] font-semibold text-red-600">Lepas aset</button>}</div>
+                      {form.assets[slot] ? <img src={form.assets[slot]} alt={"Preview " + label} className="mb-2 h-24 w-full rounded-lg bg-[#f8f2ed] object-contain" /> : <div className="mb-2 grid h-24 place-items-center rounded-lg bg-[#f8f2ed] text-xs text-[#a49a95]">Belum ada aset</div>}
+                      <button type="button" onClick={() => setActiveAssetSlot(slot)} className={"w-full rounded-lg border px-3 py-2 text-xs font-semibold " + (activeAssetSlot === slot ? "border-[#a76d72] bg-[#a76d72]/5 text-[#87545a]" : "border-black/10 text-[#665b57]")}>Pilih untuk {label}</button>
+                      <Field label="Atau tempel URL gambar"><input value={form.assets[slot].startsWith("data:") ? "" : form.assets[slot]} onChange={(event) => updateAsset(slot, event.target.value)} placeholder="https://..." className={inputClass} /></Field>
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#665b57]">Aset tersimpan ({mediaItems.length})</p><span className="text-[10px] text-[#817774]">Target slot: {assetSlotLabels[activeAssetSlot]}</span></div>
+                  {mediaItems.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {mediaItems.map((asset) => (
+                      <article key={asset.id} className="overflow-hidden rounded-xl border border-black/10 bg-white">
+                        <img src={asset.dataUrl} alt={asset.name} className="h-24 w-full bg-[#f8f2ed] object-contain p-2" />
+                        <div className="p-2"><p className="truncate text-[10px] font-semibold text-[#665b57]" title={asset.name}>{asset.name}</p><button type="button" onClick={() => useMediaAsset(asset, activeAssetSlot)} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-[#a76d72] px-2 py-2 text-[10px] font-semibold text-white"><Check size={12} /> Gunakan</button><button type="button" onClick={() => removeMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-red-600"><Trash size={12} /> Hapus</button></div>
+                      </article>
+                    ))}
+                  </div> : <p className="rounded-xl bg-[#f8f6f3] p-4 text-xs text-[#817774]">Library masih kosong. Upload gambar pertama untuk mulai menyusun desain.</p>}
+                </div>
+                <p className="text-[11px] leading-5 text-[#817774]">Aset di-upload tersimpan di browser ini (localStorage), bukan cloud. Untuk produksi lintas perangkat, nanti perlu backend dan object storage.</p>
               </section>
 
               <section className="space-y-4">
@@ -496,6 +518,8 @@ function AdminTemplates() {
     </div>
   );
 }
+
+const assetSlotLabels = { cover: "Cover", floralTop: "Floral top", floralBottom: "Floral bottom", frame: "Frame" };
 
 const inputClass = "w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#a76d72] focus:ring-2 focus:ring-[#a76d72]/10";
 
