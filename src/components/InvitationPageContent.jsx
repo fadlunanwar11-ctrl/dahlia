@@ -140,7 +140,7 @@ function InvitationPageContent({
         "--inv-floral-bottom": `url(${JSON.stringify(templateAssets.floralBottom || defaultFloralBottom)})`,
       }}
     >
-      <style>{Object.entries(templateAssets.visualLayout || {}).map(([id, value]) => {
+      <style>{Object.entries(managedTemplate?.visualLayout || templateAssets.visualLayout || {}).map(([id, value]) => {
         const selector = ({
           cover: ".invitation-cover-frame",
           opening: ".invitation-opening",
@@ -151,7 +151,7 @@ function InvitationPageContent({
           gift: ".invitation-gift",
         })[id];
         return selector ? `.visual-editor-active ${selector}{transform:translate(${value.x || 0}px,${value.y || 0}px) scale(${value.scale || 1}) rotate(${value.rotate || 0}deg);transform-origin:center;}` : "";
-      }).join("\\n")}</style>
+      }).join("\\n")}.visual-editor-active [data-visual-id]{cursor:pointer;}.visual-editor-active [data-visual-id]:hover{outline:2px dashed #a76d72;outline-offset:4px;}.visual-editor-active .visual-selected{outline:3px solid #a76d72;outline-offset:5px;}</style>
       <section className="invitation-cover">
         <div data-visual-id="cover" className={visualEditor && selectedVisualElement === "cover" ? "invitation-cover-frame visual-selected" : "invitation-cover-frame"}>
           {design.ornaments !== false && (
