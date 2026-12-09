@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Copy, Monitor, Smartphone } from "lucide-react";
 import InvitationPageContent from "../components/InvitationPageContent";
 
@@ -15,6 +15,7 @@ function readPreview(slug) {
 
 function AdminTemplatePreview() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const [mode, setMode] = useState("desktop");
   const [draft, setDraft] = useState(() => readPreview(slug));
   const [copied, setCopied] = useState(false);
@@ -25,7 +26,12 @@ function AdminTemplatePreview() {
     function syncStorage(event) {
       if (event.key?.startsWith(PREVIEW_STORAGE_PREFIX) && event.newValue) {
         try {
-          setDraft(JSON.parse(event.newValue));
+          const nextDraft = JSON.parse(event.newValue);
+          setDraft(nextDraft);
+          const nextSlug = event.key.slice(PREVIEW_STORAGE_PREFIX.length);
+          if (nextSlug && nextSlug !== slug) {
+            navigate(`/admin/template-preview/${nextSlug}`, { replace: true });
+          }
         } catch {
           // Abaikan data preview yang belum valid.
         }
@@ -38,6 +44,9 @@ function AdminTemplatePreview() {
       const channel = new BroadcastChannel("dahlia-template-preview");
       channel.onmessage = (event) => {
         if (event.data?.draft) setDraft(event.data.draft);
+        if (event.data?.slug && event.data.slug !== slug) {
+          navigate(`/admin/template-preview/${event.data.slug}`, { replace: true });
+        }
       };
       return () => {
         window.removeEventListener("storage", syncStorage);
@@ -46,7 +55,7 @@ function AdminTemplatePreview() {
     }
 
     return () => window.removeEventListener("storage", syncStorage);
-  }, [slug]);
+  }, [slug, navigate]);
 
   async function copyUrl() {
     try {
