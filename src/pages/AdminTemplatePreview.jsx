@@ -90,7 +90,7 @@ function AdminTemplatePreview() {
             <button type="button" onClick={() => setMode("mobile")} className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold ${mode === "mobile" ? "bg-white text-[#87545a] shadow-sm" : "text-[#817774]"}`}><Smartphone size={14} /> Mobile</button>
           </div>
           <button type="button" onClick={copyUrl} className="inline-flex items-center gap-2 rounded-lg border border-black/10 px-3 py-2 text-xs font-semibold text-[#665b57]"><Copy size={14} /> {copied ? "Tersalin" : "Salin URL"}</button>
-          <a href="/admin/templates" className="inline-flex items-center gap-2 rounded-lg bg-[#a76d72] px-3 py-2 text-xs font-semibold text-white"><ArrowLeft size={14} /> Builder</a>
+          <a href={`/admin/templates?edit=${encodeURIComponent(slug)}`} className="inline-flex items-center gap-2 rounded-lg bg-[#a76d72] px-3 py-2 text-xs font-semibold text-white"><ArrowLeft size={14} /> Edit Design</a>
         </div>
       </header>
       <section className="mx-auto flex min-h-[calc(100vh-65px)] justify-center overflow-x-auto p-4 md:p-8">
