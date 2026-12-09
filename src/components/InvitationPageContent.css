@@ -118,3 +118,95 @@
   .is-preview .invitation-cover-frame { min-height: 490px; }
   .is-preview .invitation-floral { width: 120px; height: 140px; }
 }
+
+/* =================================
+   DAHLIA - CUSTOMER DESIGN SETTINGS
+================================= */
+
+/* Warna dan font dari Design Editor */
+.invitation-page-content {
+  color: var(--inv-text, #332c2b);
+  background: var(--inv-background, #fffdfb);
+  font-family: var(--inv-body-font, "DM Sans"), sans-serif;
+}
+
+/* Font judul */
+.invitation-page-content h1,
+.invitation-page-content h2,
+.invitation-page-content h3,
+.invitation-page-content .invitation-event strong,
+.invitation-page-content .invitation-cover-date,
+.invitation-page-content .invitation-countdown > strong,
+.invitation-page-content .invitation-thanks strong {
+  font-family: var(--inv-heading-font, "Playfair Display"), serif;
+}
+
+/* Warna utama */
+.invitation-page-content .invitation-cover-eyebrow,
+.invitation-page-content .invitation-section-label,
+.invitation-page-content .invitation-cover-heart,
+.invitation-page-content .invitation-cover-divider,
+.invitation-page-content .invitation-parent-columns > span,
+.invitation-page-content .invitation-event svg,
+.invitation-page-content .invitation-event span,
+.invitation-page-content .invitation-story article > span,
+.invitation-page-content .invitation-thanks svg {
+  color: var(--inv-primary, #a76d72);
+}
+
+.invitation-page-content .invitation-cover-guest strong,
+.invitation-page-content .invitation-cover-date {
+  color: var(--inv-primary, #a76d72);
+}
+
+/* Frame cover */
+.invitation-page-content .invitation-cover-frame {
+  border-color: var(--inv-primary, #a76d72);
+  outline-color: var(--inv-primary, #a76d72);
+}
+
+.invitation-page-content .invitation-cover-frame::before {
+  border-color: var(--inv-primary, #a76d72);
+}
+
+/* Frame konsisten untuk setiap section */
+.invitation-page-content .invitation-content-section {
+  position: relative;
+  width: calc(100% - 40px);
+  max-width: 960px;
+  margin: 20px auto;
+  border: 1px solid var(--inv-primary, #a76d72);
+  outline: 1px solid var(--inv-primary, #a76d72);
+  outline-offset: -6px;
+  background-color: var(--inv-background, #fffdfb);
+}
+
+/* Warna tombol */
+.invitation-page-content .invitation-open-button {
+  border-color: var(--inv-primary, #a76d72);
+  background-color: var(--inv-primary, #a76d72);
+}
+
+.invitation-page-content .invitation-location-actions a,
+.invitation-page-content .invitation-gift button {
+  border-color: var(--inv-primary, #a76d72);
+  color: var(--inv-primary, #a76d72);
+}
+
+/* Warna latar cover */
+.invitation-page-content .invitation-cover {
+  background-color: var(--inv-background, #fffdfb);
+}
+
+/* Warna teks utama cover */
+.invitation-page-content .invitation-cover h1 {
+  color: var(--inv-text, #332c2b);
+  font-family: var(--inv-heading-font, "Playfair Display"), serif;
+}
+
+@media (max-width: 700px) {
+  .invitation-page-content .invitation-content-section {
+    width: calc(100% - 28px);
+    margin: 14px auto;
+  }
+}

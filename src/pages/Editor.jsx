@@ -19,69 +19,101 @@ function Editor() {
     try {
       const stored = JSON.parse(localStorage.getItem(invitationKey));
       const defaults = {
-    couple: {
-      groomName: "Adrian",
-      brideName: "Amelia",
-    },
-    event: {
-      date: "2027-12-12",
-      time: "09:00",
-      venue: "Gedung Pernikahan",
-      address: "Kebumen, Jawa Tengah",
-      mapsUrl: "",
-    },
-    cover: {
-      guestName: "",
-      musicUrl: "",
-      imageData: "",
-    },
+        couple: {
+          groomName: "Adrian",
+          brideName: "Amelia",
+        },
+        event: {
+          date: "2027-12-12",
+          time: "09:00",
+          venue: "Gedung Pernikahan",
+          address: "Kebumen, Jawa Tengah",
+          mapsUrl: "",
+        },
+        cover: {
+          guestName: "",
+          musicUrl: "",
+          imageData: "",
+        },
 
-    parents: {
-      groomFather: "",
-      groomMother: "",
-      brideFather: "",
-      brideMother: "",
-    },
+        parents: {
+          groomFather: "",
+          groomMother: "",
+          brideFather: "",
+          brideMother: "",
+        },
 
-    loveStory: [
-      {
-        id: 1,
-        title: "Awal Pertemuan",
-        date: "",
-        description: "",
-      },
-    ],
-    gift: {
-      bankName: "",
-      accountNumber: "",
-      accountHolder: "",
-      qrisImage: "",
-    },
-    gallery: [],
-    published: false,
-    slug: "undangan-kami",
-    templateSlug: "rose-garden",
+        loveStory: [
+          {
+            id: 1,
+            title: "Awal Pertemuan",
+            date: "",
+            description: "",
+          },
+        ],
+        gift: {
+          bankName: "",
+          accountNumber: "",
+          accountHolder: "",
+          qrisImage: "",
+        },
+        design: {
+          primaryColor: "#a76d72",
+          backgroundColor: "#fffdfb",
+          textColor: "#332c2b",
+          headingFont: "Playfair Display",
+          bodyFont: "DM Sans",
+        },
+        gallery: [],
+        published: false,
+        slug: "undangan-kami",
+        templateSlug: "rose-garden",
       };
       if (!stored) return defaults;
       return {
         ...defaults,
         ...stored,
+
         couple: { ...defaults.couple, ...stored.couple },
         event: { ...defaults.event, ...stored.event },
         cover: { ...defaults.cover, ...stored.cover },
         parents: { ...defaults.parents, ...stored.parents },
         gift: { ...defaults.gift, ...stored.gift },
-        loveStory: Array.isArray(stored.loveStory) ? stored.loveStory.slice(0, 3) : defaults.loveStory,
+        design: {
+          ...defaults.design,
+          ...stored.design,
+        },
+        loveStory: Array.isArray(stored.loveStory)
+          ? stored.loveStory.slice(0, 3)
+          : defaults.loveStory,
         gallery: Array.isArray(stored.gallery) ? stored.gallery : [],
       };
     } catch {
       return {
         couple: { groomName: "Adrian", brideName: "Amelia" },
-        event: { date: "2027-12-12", time: "09:00", venue: "Gedung Pernikahan", address: "Kebumen, Jawa Tengah", mapsUrl: "" },
+        event: {
+          date: "2027-12-12",
+          time: "09:00",
+          venue: "Gedung Pernikahan",
+          address: "Kebumen, Jawa Tengah",
+          mapsUrl: "",
+        },
         cover: { guestName: "", musicUrl: "", imageData: "" },
-        parents: { groomFather: "", groomMother: "", brideFather: "", brideMother: "" },
-        loveStory: [{ id: 1, title: "Awal Pertemuan", date: "", description: "" }],
-        gift: { bankName: "", accountNumber: "", accountHolder: "", qrisImage: "" },
+        parents: {
+          groomFather: "",
+          groomMother: "",
+          brideFather: "",
+          brideMother: "",
+        },
+        loveStory: [
+          { id: 1, title: "Awal Pertemuan", date: "", description: "" },
+        ],
+        gift: {
+          bankName: "",
+          accountNumber: "",
+          accountHolder: "",
+          qrisImage: "",
+        },
         gallery: [],
         published: false,
         slug: "undangan-kami",
@@ -100,9 +132,11 @@ function Editor() {
       console.error("Undangan gagal disimpan otomatis.", error);
       return;
     }
-    window.dispatchEvent(new CustomEvent("dahlia-invitation-updated", {
-      detail: { invitation, accountEmail: account?.email || null },
-    }));
+    window.dispatchEvent(
+      new CustomEvent("dahlia-invitation-updated", {
+        detail: { invitation, accountEmail: account?.email || null },
+      }),
+    );
     if ("BroadcastChannel" in window) {
       const channel = new BroadcastChannel("dahlia-invitation");
       channel.postMessage({ invitation, accountEmail: account?.email || null });
@@ -115,7 +149,9 @@ function Editor() {
       localStorage.setItem(invitationKey, JSON.stringify(invitation));
       localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
     } catch {
-      setSaveError("Data terlalu besar untuk penyimpanan browser. Kurangi ukuran foto lalu coba lagi.");
+      setSaveError(
+        "Data terlalu besar untuk penyimpanan browser. Kurangi ukuran foto lalu coba lagi.",
+      );
       return;
     }
     if ("BroadcastChannel" in window) {
@@ -123,9 +159,11 @@ function Editor() {
       channel.postMessage({ invitation, accountEmail: account?.email || null });
       channel.close();
     }
-    window.dispatchEvent(new CustomEvent("dahlia-invitation-updated", {
-      detail: { invitation, accountEmail: account?.email || null },
-    }));
+    window.dispatchEvent(
+      new CustomEvent("dahlia-invitation-updated", {
+        detail: { invitation, accountEmail: account?.email || null },
+      }),
+    );
     setSaved(true);
     setSaveError("");
     window.setTimeout(() => setSaved(false), 1800);
@@ -139,7 +177,10 @@ function Editor() {
       if (section === "gallery") {
         setInvitation((previous) => ({
           ...previous,
-          gallery: [...previous.gallery, { id: Date.now(), imageData, caption: "" }].slice(0, 12),
+          gallery: [
+            ...previous.gallery,
+            { id: Date.now(), imageData, caption: "" },
+          ].slice(0, 12),
         }));
       } else {
         handleChange(section, field, imageData);
@@ -216,7 +257,7 @@ function Editor() {
     });
   }
 
-  const { couple, event, cover, gift, parents, loveStory } = invitation;
+  const { couple, event, cover, gift, parents, loveStory, design } = invitation;
 
   return (
     <DashboardLayout title="Editor Undangan">
@@ -310,7 +351,9 @@ function Editor() {
                 <input
                   type="url"
                   value={event.mapsUrl || ""}
-                  onChange={(e) => handleChange("event", "mapsUrl", e.target.value)}
+                  onChange={(e) =>
+                    handleChange("event", "mapsUrl", e.target.value)
+                  }
                   placeholder="https://maps.google.com/..."
                 />
               </label>
@@ -323,10 +366,17 @@ function Editor() {
                 Pilih Desain
                 <select
                   value={invitation.templateSlug || "rose-garden"}
-                  onChange={(e) => setInvitation((previous) => ({ ...previous, templateSlug: e.target.value }))}
+                  onChange={(e) =>
+                    setInvitation((previous) => ({
+                      ...previous,
+                      templateSlug: e.target.value,
+                    }))
+                  }
                 >
                   {templates.map((template) => (
-                    <option value={template.slug} key={template.id}>{template.name}</option>
+                    <option value={template.slug} key={template.id}>
+                      {template.name}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -344,10 +394,20 @@ function Editor() {
 
               <label>
                 Foto Cover
-                <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, "cover", "imageData", 1400)} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) =>
+                    handleImageUpload(e, "cover", "imageData", 1400)
+                  }
+                />
               </label>
               {cover.imageData && (
-                <button type="button" className="story-delete" onClick={() => handleChange("cover", "imageData", "")}>
+                <button
+                  type="button"
+                  className="story-delete"
+                  onClick={() => handleChange("cover", "imageData", "")}
+                >
                   Hapus Foto Cover
                 </button>
               )}
@@ -361,6 +421,72 @@ function Editor() {
                   }
                   placeholder="URL file musik"
                 />
+              </label>
+            </div>
+
+            <div className="editor-section">
+              <h2>04. Design Customization</h2>
+              <p>Sesuaikan tampilan undangan dengan selera kamu.</p>
+
+              <label>
+                Warna Utama
+                <input
+                  type="color"
+                  value={design.primaryColor}
+                  onChange={(e) =>
+                    handleChange("design", "primaryColor", e.target.value)
+                  }
+                />
+              </label>
+
+              <label>
+                Warna Latar
+                <input
+                  type="color"
+                  value={design.backgroundColor}
+                  onChange={(e) =>
+                    handleChange("design", "backgroundColor", e.target.value)
+                  }
+                />
+              </label>
+
+              <label>
+                Warna Teks
+                <input
+                  type="color"
+                  value={design.textColor}
+                  onChange={(e) =>
+                    handleChange("design", "textColor", e.target.value)
+                  }
+                />
+              </label>
+
+              <label>
+                Font Judul
+                <select
+                  value={design.headingFont}
+                  onChange={(e) =>
+                    handleChange("design", "headingFont", e.target.value)
+                  }
+                >
+                  <option value="Playfair Display">Playfair Display</option>
+                  <option value="Cormorant Garamond">Cormorant Garamond</option>
+                  <option value="Lora">Lora</option>
+                </select>
+              </label>
+
+              <label>
+                Font Isi
+                <select
+                  value={design.bodyFont}
+                  onChange={(e) =>
+                    handleChange("design", "bodyFont", e.target.value)
+                  }
+                >
+                  <option value="DM Sans">DM Sans</option>
+                  <option value="Lato">Lato</option>
+                  <option value="Open Sans">Open Sans</option>
+                </select>
               </label>
             </div>
 
@@ -401,10 +527,20 @@ function Editor() {
               </label>
               <label>
                 Gambar QRIS
-                <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, "gift", "qrisImage", 1000)} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) =>
+                    handleImageUpload(e, "gift", "qrisImage", 1000)
+                  }
+                />
               </label>
               {gift.qrisImage && (
-                <button type="button" className="story-delete" onClick={() => handleChange("gift", "qrisImage", "")}>
+                <button
+                  type="button"
+                  className="story-delete"
+                  onClick={() => handleChange("gift", "qrisImage", "")}
+                >
                   Hapus QRIS
                 </button>
               )}
@@ -421,9 +557,16 @@ function Editor() {
                   multiple
                   disabled={invitation.gallery.length >= 12}
                   onChange={(e) => {
-                    Array.from(e.target.files || []).slice(0, 12 - invitation.gallery.length).forEach((file) => {
-                      handleImageUpload({ target: { files: [file], value: "" } }, "gallery", "", 1200);
-                    });
+                    Array.from(e.target.files || [])
+                      .slice(0, 12 - invitation.gallery.length)
+                      .forEach((file) => {
+                        handleImageUpload(
+                          { target: { files: [file], value: "" } },
+                          "gallery",
+                          "",
+                          1200,
+                        );
+                      });
                     e.target.value = "";
                   }}
                 />
@@ -434,14 +577,25 @@ function Editor() {
                     <img src={image.imageData} alt={`Galeri ${index + 1}`} />
                     <input
                       value={image.caption || ""}
-                      onChange={(e) => setInvitation((previous) => ({
-                        ...previous,
-                        gallery: previous.gallery.map((item) => item.id === image.id ? { ...item, caption: e.target.value } : item),
-                      }))}
+                      onChange={(e) =>
+                        setInvitation((previous) => ({
+                          ...previous,
+                          gallery: previous.gallery.map((item) =>
+                            item.id === image.id
+                              ? { ...item, caption: e.target.value }
+                              : item,
+                          ),
+                        }))
+                      }
                       placeholder="Caption foto"
                       aria-label={`Caption foto ${index + 1}`}
                     />
-                    <button type="button" onClick={() => removeGalleryImage(image.id)}>Hapus foto {index + 1}</button>
+                    <button
+                      type="button"
+                      onClick={() => removeGalleryImage(image.id)}
+                    >
+                      Hapus foto {index + 1}
+                    </button>
                   </div>
                 ))}
               </div>
@@ -584,26 +738,48 @@ function Editor() {
               preview
             />
 
-            <button type="button" className="editor-save-button" onClick={saveInvitation}>
+            <button
+              type="button"
+              className="editor-save-button"
+              onClick={saveInvitation}
+            >
               {saved ? "Undangan Tersimpan" : "Simpan Undangan"}
             </button>
-            {saveError && <p className="editor-save-error" role="alert">{saveError}</p>}
+            {saveError && (
+              <p className="editor-save-error" role="alert">
+                {saveError}
+              </p>
+            )}
             <div className="editor-publish-actions">
-              <Link to={`/i/${invitation.slug}?to=Nama%20Tamu&preview=1`} target="_blank">
+              <Link
+                to={`/i/${invitation.slug}?to=Nama%20Tamu&preview=1`}
+                target="_blank"
+              >
                 Preview penuh
               </Link>
-              <button type="button" onClick={() => setPublished(!invitation.published)}>
-                {invitation.published ? "Nonaktifkan Undangan" : "Terbitkan Undangan"}
+              <button
+                type="button"
+                onClick={() => setPublished(!invitation.published)}
+              >
+                {invitation.published
+                  ? "Nonaktifkan Undangan"
+                  : "Terbitkan Undangan"}
               </button>
             </div>
             <p className="editor-publish-status">
               Status: {invitation.published ? "Terbit" : "Draft"}
-              {invitation.published && <Link to={`/i/${invitation.slug}?to=Nama%20Tamu`} target="_blank">Buka link publik</Link>}
+              {invitation.published && (
+                <Link
+                  to={`/i/${invitation.slug}?to=Nama%20Tamu`}
+                  target="_blank"
+                >
+                  Buka link publik
+                </Link>
+              )}
             </p>
           </aside>
         </div>
       </main>
-
     </DashboardLayout>
   );
 }
