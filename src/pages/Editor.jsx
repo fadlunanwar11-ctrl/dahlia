@@ -5,17 +5,6 @@ import DashboardLayout from "../components/DashboardLayout";
 import InvitationPageContent from "../components/InvitationPageContent";
 import { readOptimizedImage } from "../utils/imageUpload";
 
-const defaultTemplateDesign = {
-  primaryColor: "#a76d72",
-  backgroundColor: "#fffdfb",
-  textColor: "#332c2b",
-  headingFont: "Playfair Display",
-  bodyFont: "DM Sans",
-  frameColor: "#b89b68",
-  frameStyle: "double",
-  ornaments: true,
-};
-
 function readManagedTemplates() {
   try {
     return JSON.parse(localStorage.getItem("dahlia-admin-templates")) || [];
