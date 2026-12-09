@@ -333,6 +333,28 @@ function AdminTemplates() {
     }
   }, [editing, form, previewSlug, previewInvitation]);
 
+  function updatePreviewAsset(slot, dataUrl, index = null) {
+    if (slot === "gallery") {
+      setPreviewInvitation((current) => {
+        const gallery = [...(current.gallery || [])];
+        if (index === null) gallery.push({ id: Date.now(), imageData: dataUrl, caption: "" });
+        else gallery[index] = { ...gallery[index], imageData: dataUrl };
+        return { ...current, gallery };
+      });
+      return;
+    }
+    if (slot === "cover") {
+      setForm((current) => ({ ...current, assets: { ...current.assets, cover: dataUrl } }));
+      setPreviewInvitation((current) => ({ ...current, cover: { ...current.cover, imageData: dataUrl } }));
+      return;
+    }
+    if (slot === "qris") {
+      setPreviewInvitation((current) => ({ ...current, gift: { ...current.gift, qrisImage: dataUrl } }));
+      return;
+    }
+    setForm((current) => ({ ...current, assets: { ...current.assets, [slot]: dataUrl } }));
+  }
+
   function updatePreviewText(field, value) {\n    const [group, key] = field.split(".");\n    setPreviewInvitation((current) => ({\n      ...current,\n      [group]: { ...current[group], [key]: value },\n    }));\n  }\n\n  function openPreview() {
     window.open(previewUrl, "_blank", "noopener,noreferrer");
   }
