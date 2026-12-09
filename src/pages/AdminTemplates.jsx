@@ -71,6 +71,7 @@ function AdminTemplates() {
   const [notice, setNotice] = useState("");
   const [mediaItems, setMediaItems] = useState(readMediaLibrary);
   const [activeAssetSlot, setActiveAssetSlot] = useState("cover");
+  const [selectedVisualElement, setSelectedVisualElement] = useState("cover");
   const uploadInputRef = useRef(null);
   const previewChannelRef = useRef(null);
 
@@ -88,7 +89,7 @@ function AdminTemplates() {
 
   function startCreate() {
     setEditing("new");
-    setForm({ ...emptyTemplate, design: { ...defaultDesign }, assets: { ...emptyTemplate.assets } });
+    setForm({ ...emptyTemplate, design: { ...defaultDesign }, assets: { ...emptyTemplate.assets }, visualLayout: {} });
     setNotice("");
   }
 
@@ -98,6 +99,7 @@ function AdminTemplates() {
       ...item,
       design: { ...defaultDesign, ...item.design },
       assets: { ...emptyTemplate.assets, ...item.assets },
+      visualLayout: item.visualLayout || {},
     });
     setNotice("");
   }
@@ -115,6 +117,22 @@ function AdminTemplates() {
 
   function updateAsset(field, value) {
     setForm((current) => ({ ...current, assets: { ...current.assets, [field]: value } }));
+  }
+
+  const visualElementLabels = { cover: "Cover", opening: "Pembuka", parents: "Keluarga", event: "Detail acara", story: "Love story", gallery: "Galeri", gift: "Wedding gift" };
+  const selectedLayout = form.visualLayout?.[selectedVisualElement] || { x: 0, y: 0, scale: 1, rotate: 0 };
+  function updateVisualLayout(field, value) {
+    setForm((current) => ({
+      ...current,
+      visualLayout: {
+        ...(current.visualLayout || {}),
+        [selectedVisualElement]: {
+          x: 0, y: 0, scale: 1, rotate: 0,
+          ...(current.visualLayout?.[selectedVisualElement] || {}),
+          [field]: Number(value),
+        },
+      },
+    }));
   }
 
   function saveMediaLibrary(nextItems) {
@@ -484,6 +502,21 @@ function AdminTemplates() {
                   </div>
                   <Flower2 size={17} className="shrink-0 text-[#a76d72]" />
                 </div>
+                <div className="mb-3 rounded-xl border border-[#a76d72]/20 bg-white p-3">
+                  <p className="text-xs font-bold text-[#87545a]">Visual editor · Klik bagian undangan</p>
+                  <p className="mt-1 text-[10px] text-[#817774]">Pilih section langsung di preview, lalu atur posisi dan ukurannya di sini.</p>
+                  <label className="mt-3 block text-[11px] font-semibold text-[#665b57]">Bagian terpilih</label>
+                  <select value={selectedVisualElement} onChange={(event) => setSelectedVisualElement(event.target.value)} className={inputClass}>
+                    {Object.entries(visualElementLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  </select>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Field label="Geser horizontal (px)"><input type="number" value={selectedLayout.x} onChange={(event) => updateVisualLayout("x", event.target.value)} className={inputClass} /></Field>
+                    <Field label="Geser vertikal (px)"><input type="number" value={selectedLayout.y} onChange={(event) => updateVisualLayout("y", event.target.value)} className={inputClass} /></Field>
+                    <Field label="Ukuran (%)"><input type="number" min="50" max="150" value={Math.round(selectedLayout.scale * 100)} onChange={(event) => updateVisualLayout("scale", Number(event.target.value) / 100)} className={inputClass} /></Field>
+                    <Field label="Rotasi (°)"><input type="number" min="-180" max="180" value={selectedLayout.rotate} onChange={(event) => updateVisualLayout("rotate", event.target.value)} className={inputClass} /></Field>
+                  </div>
+                  <button type="button" onClick={() => setForm((current) => ({ ...current, visualLayout: { ...(current.visualLayout || {}), [selectedVisualElement]: { x: 0, y: 0, scale: 1, rotate: 0 } } }))} className="mt-2 w-full rounded-lg border border-black/10 px-3 py-2 text-[11px] font-semibold text-[#665b57]">Reset bagian</button>
+                </div>
                 <div className="mb-3 flex gap-2">
                   <button type="button" onClick={openPreview} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#a76d72] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#87545a]">
                     <ExternalLink size={14} /> Buka URL Preview
@@ -503,8 +536,11 @@ function AdminTemplates() {
                         ...form,
                         slug: previewSlug,
                         design: form.design,
-                        assets: form.assets,
+                        assets: { ...form.assets, visualLayout: form.visualLayout || {} },
                       }}
+                      visualEditor
+                      selectedVisualElement={selectedVisualElement}
+                      onSelectVisualElement={setSelectedVisualElement}
                     />
                   </div>
                 </div>
