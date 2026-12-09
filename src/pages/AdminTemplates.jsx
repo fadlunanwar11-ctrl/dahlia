@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Plus, Search, Pencil, Trash2, Eye, EyeOff, Save, X,
-  Palette, Type, Frame, Flower2, Image as ImageIcon,
+  Palette, Type, Frame, Flower2, Image as ImageIcon, ExternalLink, Copy,
 } from "lucide-react";
 import templates from "../data/templates";
 import InvitationPageContent from "../components/InvitationPageContent";
 
 const STORAGE_KEY = "dahlia-admin-templates";
+const PREVIEW_STORAGE_PREFIX = "dahlia-template-preview:";
 
 const defaultDesign = {
   primaryColor: "#a76d72",
@@ -162,6 +163,68 @@ function AdminTemplates() {
     persist(items.filter((current) => current.id !== item.id));
   }
 
+  const previewSlug = slugify(form.slug || form.name) || "preview-template";
+  const previewUrl = `/admin/template-preview/${previewSlug}`;
+  const previewInvitation = {
+    couple: { groomName: "Adrian", brideName: "Amelia" },
+    event: {
+      date: "2027-12-12",
+      time: "09:00",
+      venue: "The Grand Wedding Hall",
+      address: "Kebumen, Jawa Tengah",
+    },
+    cover: { imageData: "" },
+    parents: {
+      groomFather: "Bapak Ahmad",
+      groomMother: "Ibu Siti",
+      brideFather: "Bapak Budi",
+      brideMother: "Ibu Rina",
+    },
+    loveStory: [
+      { id: 1, title: "Awal Pertemuan", date: "2022-02-14", description: "Dari pertemuan sederhana, tumbuh cerita yang istimewa." },
+      { id: 2, title: "Hari Lamaran", date: "2026-06-20", description: "Dengan restu keluarga, kami memantapkan langkah bersama." },
+    ],
+    gallery: [],
+    gift: { bankName: "Bank Dahlia", accountNumber: "1234567890", accountHolder: "Amelia" },
+    design: {},
+    templateSlug: previewSlug,
+  };
+
+  useEffect(() => {
+    if (!editing) return;
+    try {
+      localStorage.setItem(`${PREVIEW_STORAGE_PREFIX}${previewSlug}`, JSON.stringify({
+        template: {
+          ...form,
+          slug: previewSlug,
+          design: form.design,
+          assets: form.assets,
+        },
+        invitation: {
+          ...previewInvitation,
+          cover: { imageData: form.assets.cover || "" },
+        },
+        updatedAt: Date.now(),
+      }));
+    } catch (error) {
+      console.error("Draft preview tidak dapat disimpan.", error);
+    }
+  }, [editing, form, previewSlug]);
+
+  function openPreview() {
+    window.open(previewUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function copyPreviewUrl() {
+    const absoluteUrl = `${window.location.origin}${previewUrl}`;
+    try {
+      await navigator.clipboard.writeText(absoluteUrl);
+      setNotice("URL preview berhasil disalin.");
+    } catch {
+      setNotice(`URL preview: ${absoluteUrl}`);
+    }
+  }
+
   const publishedCount = items.filter((item) => item.status === "published").length;
 
   return (
@@ -288,45 +351,31 @@ function AdminTemplates() {
 
             <aside className="space-y-4">
               <div className="sticky top-5 rounded-2xl bg-[#f8f6f3] p-4">
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex items-center justify-between gap-2">
                   <div>
                     <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#817774]">Live preview</span>
                     <p className="mt-1 text-[11px] text-[#817774]">Renderer undangan asli Dahlia</p>
                   </div>
-                  <Flower2 size={17} className="text-[#a76d72]" />
+                  <Flower2 size={17} className="shrink-0 text-[#a76d72]" />
                 </div>
+                <div className="mb-3 flex gap-2">
+                  <button type="button" onClick={openPreview} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#a76d72] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#87545a]">
+                    <ExternalLink size={14} /> Buka URL Preview
+                  </button>
+                  <button type="button" onClick={copyPreviewUrl} className="inline-flex items-center justify-center gap-2 rounded-lg border border-black/10 px-3 py-2.5 text-xs font-semibold text-[#665b57] hover:bg-white" aria-label="Salin URL preview">
+                    <Copy size={14} />
+                  </button>
+                </div>
+                <p className="mb-3 break-all rounded-lg bg-white px-3 py-2 text-[10px] text-[#817774]">{window.location.origin}{previewUrl}</p>
                 <div className="max-h-[78vh] overflow-y-auto rounded-xl border border-black/10 bg-white shadow-sm">
                   <div className="mx-auto w-full max-w-[390px]">
                     <InvitationPageContent
                       preview
                       guestName="Nama Tamu"
-                      invitation={{
-                        couple: { groomName: "Adrian", brideName: "Amelia" },
-                        event: {
-                          date: "2027-12-12",
-                          time: "09:00",
-                          venue: "The Grand Wedding Hall",
-                          address: "Kebumen, Jawa Tengah",
-                        },
-                        cover: { imageData: form.assets.cover || "" },
-                        parents: {
-                          groomFather: "Bapak Ahmad",
-                          groomMother: "Ibu Siti",
-                          brideFather: "Bapak Budi",
-                          brideMother: "Ibu Rina",
-                        },
-                        loveStory: [
-                          { id: 1, title: "Awal Pertemuan", date: "2022-02-14", description: "Dari pertemuan sederhana, tumbuh cerita yang istimewa." },
-                          { id: 2, title: "Hari Lamaran", date: "2026-06-20", description: "Dengan restu keluarga, kami memantapkan langkah bersama." },
-                        ],
-                        gallery: [],
-                        gift: { bankName: "Bank Dahlia", accountNumber: "1234567890", accountHolder: "Amelia" },
-                        design: {},
-                        templateSlug: slugify(form.slug || form.name) || "rose-garden",
-                      }}
+                      invitation={previewInvitation}
                       templateOverride={{
                         ...form,
-                        slug: slugify(form.slug || form.name) || "rose-garden",
+                        slug: previewSlug,
                         design: form.design,
                         assets: form.assets,
                       }}
