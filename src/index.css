@@ -237,4 +237,61 @@
   .invitation-gift button { @apply mt-4 rounded-full border border-dahlia-gold/30 px-5 py-2 text-sm; }
   .invitation-qris { @apply mx-auto mt-5 h-48 w-48 rounded-2xl object-contain; }
   .invitation-thanks { @apply pb-20; }
+
+  .invitation-cover-frame {
+    border-color: var(--inv-frame-color);
+    border-style: var(--inv-frame-style);
+    border-radius: var(--inv-frame-radius);
+  }
+  .invitation-content-section {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px var(--inv-frame-style) var(--inv-frame-color);
+    border-radius: var(--inv-frame-radius);
+    background-color: var(--inv-background);
+  }
+  .invitation-content-section::before,
+  .invitation-content-section::after {
+    position: absolute;
+    z-index: -1;
+    width: 112px;
+    height: 112px;
+    content: "";
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    opacity: var(--inv-ornament-opacity, 1);
+  }
+  .invitation-content-section::before {
+    top: 0;
+    left: 0;
+    background-image: var(--inv-floral-top);
+  }
+  .invitation-content-section::after {
+    right: 0;
+    bottom: 0;
+    background-image: var(--inv-floral-bottom);
+    transform: rotate(180deg);
+  }
+  .invitation-content-section > * {
+    position: relative;
+    z-index: 1;
+  }
+  .invitation-cover-frame {
+    border-width: 3px;
+  }
+  .invitation-cover-frame::after {
+    position: absolute;
+    inset: 10px;
+    border: 1px solid var(--inv-frame-color);
+    border-radius: calc(var(--inv-frame-radius) - 8px);
+    content: "";
+    pointer-events: none;
+    opacity: 0.45;
+  }
+
 }
