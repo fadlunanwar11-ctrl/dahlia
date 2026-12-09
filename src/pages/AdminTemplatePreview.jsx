@@ -21,13 +21,31 @@ function AdminTemplatePreview() {
 
   useEffect(() => {
     setDraft(readPreview(slug));
-    function syncPreview(event) {
-      if (event.key === `${PREVIEW_STORAGE_PREFIX}${slug}`) {
-        setDraft(event.newValue ? JSON.parse(event.newValue) : null);
+
+    function syncStorage(event) {
+      if (event.key?.startsWith(PREVIEW_STORAGE_PREFIX) && event.newValue) {
+        try {
+          setDraft(JSON.parse(event.newValue));
+        } catch {
+          // Abaikan data preview yang belum valid.
+        }
       }
     }
-    window.addEventListener("storage", syncPreview);
-    return () => window.removeEventListener("storage", syncPreview);
+
+    window.addEventListener("storage", syncStorage);
+
+    if ("BroadcastChannel" in window) {
+      const channel = new BroadcastChannel("dahlia-template-preview");
+      channel.onmessage = (event) => {
+        if (event.data?.draft) setDraft(event.data.draft);
+      };
+      return () => {
+        window.removeEventListener("storage", syncStorage);
+        channel.close();
+      };
+    }
+
+    return () => window.removeEventListener("storage", syncStorage);
   }, [slug]);
 
   async function copyUrl() {
