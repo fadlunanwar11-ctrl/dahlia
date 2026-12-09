@@ -21,8 +21,6 @@ function AdminTemplatePreview() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    setDraft(readPreview(slug));
-
     function syncStorage(event) {
       if (event.key?.startsWith(PREVIEW_STORAGE_PREFIX) && event.newValue) {
         try {
