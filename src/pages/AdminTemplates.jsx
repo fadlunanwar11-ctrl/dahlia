@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus, Search, Pencil, Trash2, Eye, EyeOff, Save, X,
-  Palette, Type, Frame, Flower2, Image as ImageIcon, ExternalLink, Copy,
+  Palette, Type, Frame, Flower2, Image as ImageIcon, ExternalLink, Copy, Upload, Check, Library, Trash,
 } from "lucide-react";
 import templates from "../data/templates";
 import InvitationPageContent from "../components/InvitationPageContent";
 
 const STORAGE_KEY = "dahlia-admin-templates";
 const PREVIEW_STORAGE_PREFIX = "dahlia-template-preview:";
+const MEDIA_STORAGE_KEY = "dahlia-media-library";
+const MAX_ASSET_SIZE = 700 * 1024;
+function readMediaLibrary() {
+  try { const saved = JSON.parse(localStorage.getItem(MEDIA_STORAGE_KEY)); return Array.isArray(saved) ? saved : []; }
+  catch { return []; }
+}
 
 const defaultDesign = {
   primaryColor: "#a76d72",
@@ -63,6 +69,9 @@ function AdminTemplates() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyTemplate);
   const [notice, setNotice] = useState("");
+  const [mediaItems, setMediaItems] = useState(readMediaLibrary);
+  const [activeAssetSlot, setActiveAssetSlot] = useState("cover");
+  const uploadInputRef = useRef(null);
   const previewChannelRef = useRef(null);
 
   const filtered = useMemo(
@@ -105,10 +114,54 @@ function AdminTemplates() {
   }
 
   function updateAsset(field, value) {
-    setForm((current) => ({
-      ...current,
-      assets: { ...current.assets, [field]: value },
-    }));
+    setForm((current) => ({ ...current, assets: { ...current.assets, [field]: value } }));
+  }
+
+  function saveMediaLibrary(nextItems) {
+    try {
+      localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify(nextItems));
+      setMediaItems(nextItems);
+      return true;
+    } catch {
+      setNotice("Penyimpanan browser penuh. Hapus beberapa aset atau gunakan gambar yang lebih kecil.");
+      return false;
+    }
+  }
+
+  function uploadAsset(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setNotice("Format yang didukung: PNG, JPG, dan WebP.");
+      return;
+    }
+    if (file.size > MAX_ASSET_SIZE) {
+      setNotice("Ukuran maksimal setiap gambar adalah 700 KB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const asset = { id: "asset-" + Date.now(), name: file.name, type: file.type, dataUrl: reader.result };
+      if (saveMediaLibrary([...mediaItems, asset])) setNotice("Aset berhasil ditambahkan ke Asset Library.");
+    };
+    reader.onerror = () => setNotice("Gagal membaca file gambar.");
+    reader.readAsDataURL(file);
+  }
+
+  function useMediaAsset(asset, slot) {
+    updateAsset(slot, asset.dataUrl);
+    setActiveAssetSlot(slot);
+    setNotice(asset.name + " dipakai untuk " + assetSlotLabels[slot] + ".");
+  }
+
+  function removeMediaAsset(asset) {
+    if (!window.confirm("Hapus aset " + asset.name + " dari Asset Library?")) return;
+    const next = mediaItems.filter((item) => item.id !== asset.id);
+    if (saveMediaLibrary(next)) {
+      setForm((current) => ({ ...current, assets: Object.fromEntries(Object.entries(current.assets).map(([slot, value]) => [slot, value === asset.dataUrl ? "" : value])) }));
+      setNotice("Aset dihapus dari library.");
+    }
   }
 
   function saveTemplate(event) {
