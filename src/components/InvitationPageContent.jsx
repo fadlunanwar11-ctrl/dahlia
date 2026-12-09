@@ -122,6 +122,7 @@ function InvitationPageContent({
         "--inv-heading-font": `"${design.headingFont || "Playfair Display"}", serif`,
         "--inv-body-font": `"${design.bodyFont || "DM Sans"}", sans-serif`,
         "--inv-frame-color": design.frameColor || "#b89b68",
+        "--inv-frame-image": templateAssets.frame ? `url(${JSON.stringify(templateAssets.frame)})` : "none",
         "--inv-frame-style": design.frameStyle === "none" ? "none" : design.frameStyle === "double" ? "double" : "solid",
         "--inv-frame-radius": design.frameStyle === "rounded" ? "28px" : "10px",
         "--inv-ornament-opacity": design.ornaments === false ? 0 : 1,
