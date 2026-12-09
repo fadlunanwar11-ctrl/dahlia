@@ -5,7 +5,6 @@ import {
 } from "lucide-react";
 import templates from "../data/templates";
 import InvitationPageContent from "../components/InvitationPageContent";
-import { useSearchParams } from "react-router-dom";
 
 const STORAGE_KEY = "dahlia-admin-templates";
 const PREVIEW_STORAGE_PREFIX = "dahlia-template-preview:";
@@ -64,13 +63,61 @@ function slugify(value) {
     .replace(/(^-|-$)/g, "");
 }
 
+function readRequestedPreviewDraft() {
+  try {
+    const requestedSlug = new URLSearchParams(window.location.search).get("edit");
+    if (!requestedSlug) return null;
+    const savedDraft = JSON.parse(localStorage.getItem(`${PREVIEW_STORAGE_PREFIX}${requestedSlug}`));
+    if (!savedDraft?.template) return null;
+    const draftTemplate = savedDraft.template;
+    if (slugify(draftTemplate.slug || draftTemplate.name) !== requestedSlug) return null;
+    return { template: draftTemplate, invitation: savedDraft.invitation || null };
+  } catch (error) {
+    console.error("Draft desain tidak dapat dipulihkan.", error);
+    return null;
+  }
+}
+
+function createPreviewInvitation(templateSlug = "rose-garden") {
+  return {
+    couple: { groomName: "Adrian", brideName: "Amelia" },
+    event: {
+      date: "2027-12-12",
+      time: "09:00",
+      venue: "The Grand Wedding Hall",
+      address: "Kebumen, Jawa Tengah",
+    },
+    cover: { imageData: "" },
+    parents: {
+      groomFather: "Bapak Ahmad",
+      groomMother: "Ibu Siti",
+      brideFather: "Bapak Budi",
+      brideMother: "Ibu Rina",
+    },
+    loveStory: [
+      { id: 1, title: "Awal Pertemuan", date: "2022-02-14", description: "Dari pertemuan sederhana, tumbuh cerita yang istimewa." },
+      { id: 2, title: "Hari Lamaran", date: "2026-06-20", description: "Dengan restu keluarga, kami memantapkan langkah bersama." },
+    ],
+    gallery: [],
+    gift: { bankName: "Bank Dahlia", accountNumber: "1234567890", accountHolder: "Amelia" },
+    design: {},
+    templateSlug,
+  };
+}
+
 function AdminTemplates() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [restoredDraft] = useState(readRequestedPreviewDraft);
   const [items, setItems] = useState(readTemplates);
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(emptyTemplate);
-  const [notice, setNotice] = useState("");
+  const [editing, setEditing] = useState(() => restoredDraft?.template?.id || null);
+  const [form, setForm] = useState(() => restoredDraft?.template ? {
+    ...emptyTemplate,
+    ...restoredDraft.template,
+    design: { ...defaultDesign, ...restoredDraft.template.design },
+    assets: { ...emptyTemplate.assets, ...restoredDraft.template.assets },
+    visualLayout: restoredDraft.template.visualLayout || {},
+  } : emptyTemplate);
+  const [notice, setNotice] = useState(() => restoredDraft ? "Draft desain terakhir berhasil dipulihkan." : "");
   const [mediaItems, setMediaItems] = useState(readMediaLibrary);
   const [activeAssetSlot, setActiveAssetSlot] = useState("cover");
   const [selectedVisualElement, setSelectedVisualElement] = useState("cover");
@@ -278,30 +325,9 @@ function AdminTemplates() {
 
   const previewSlug = slugify(form.slug || form.name) || "preview-template";
   const previewUrl = `/admin/template-preview/${previewSlug}`;
-  const [previewInvitation, setPreviewInvitation] = useState(() => ({
-    couple: { groomName: "Adrian", brideName: "Amelia" },
-    event: {
-      date: "2027-12-12",
-      time: "09:00",
-      venue: "The Grand Wedding Hall",
-      address: "Kebumen, Jawa Tengah",
-    },
-    cover: { imageData: "" },
-    parents: {
-      groomFather: "Bapak Ahmad",
-      groomMother: "Ibu Siti",
-      brideFather: "Bapak Budi",
-      brideMother: "Ibu Rina",
-    },
-    loveStory: [
-      { id: 1, title: "Awal Pertemuan", date: "2022-02-14", description: "Dari pertemuan sederhana, tumbuh cerita yang istimewa." },
-      { id: 2, title: "Hari Lamaran", date: "2026-06-20", description: "Dengan restu keluarga, kami memantapkan langkah bersama." },
-    ],
-    gallery: [],
-    gift: { bankName: "Bank Dahlia", accountNumber: "1234567890", accountHolder: "Amelia" },
-    design: {},
-    templateSlug: previewSlug,
-  }));
+  const [previewInvitation, setPreviewInvitation] = useState(
+    () => restoredDraft?.invitation || createPreviewInvitation(previewSlug)
+  );
 
   useEffect(() => {
     if (!("BroadcastChannel" in window)) return undefined;
@@ -313,35 +339,11 @@ function AdminTemplates() {
   }, []);
 
   useEffect(() => {
-    const requestedSlug = searchParams.get("edit");
-    if (!requestedSlug) return;
-
-    try {
-      const savedDraft = JSON.parse(
-        localStorage.getItem(`${PREVIEW_STORAGE_PREFIX}${requestedSlug}`)
-      );
-      if (!savedDraft?.template) return;
-
-      const draftTemplate = savedDraft.template;
-      if (slugify(draftTemplate.slug || draftTemplate.name) !== requestedSlug) return;
-
-      setEditing(draftTemplate.id || "new");
-      setForm({
-        ...emptyTemplate,
-        ...draftTemplate,
-        design: { ...defaultDesign, ...draftTemplate.design },
-        assets: { ...emptyTemplate.assets, ...draftTemplate.assets },
-        visualLayout: draftTemplate.visualLayout || {},
-      });
-      if (savedDraft.invitation) setPreviewInvitation(savedDraft.invitation);
-      setNotice("Draft desain terakhir berhasil dipulihkan.");
-    } catch (error) {
-      console.error("Draft desain tidak dapat dipulihkan.", error);
-      setNotice("Draft desain gagal dipulihkan. Periksa penyimpanan browser.");
-    } finally {
-      setSearchParams({}, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
+    if (!restoredDraft) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("edit");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [restoredDraft]);
 
   useEffect(() => {
     if (!editing) return;
@@ -628,6 +630,8 @@ function AdminTemplates() {
                       visualEditor
                       selectedVisualElement={selectedVisualElement}
                       onSelectVisualElement={setSelectedVisualElement}
+                      onEditVisualText={updatePreviewText}
+                      onEditVisualAsset={updatePreviewAsset}
                     />
                   </div>
                 </div>
