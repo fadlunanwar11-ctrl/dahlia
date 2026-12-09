@@ -7,8 +7,34 @@ const PREVIEW_STORAGE_PREFIX = "dahlia-template-preview:";
 
 function readPreview(slug) {
   try {
-    return JSON.parse(localStorage.getItem(`${PREVIEW_STORAGE_PREFIX}${slug}`));
-  } catch {
+    const savedDraft = JSON.parse(localStorage.getItem(`${PREVIEW_STORAGE_PREFIX}${slug}`));
+    if (!savedDraft?.template) return null;
+
+    // Fallback ke template tersimpan jika snapshot preview memiliki slot aset kosong.
+    const savedTemplates = JSON.parse(localStorage.getItem("dahlia-admin-templates")) || [];
+    const savedTemplate = savedTemplates.find((item) => item.slug === slug);
+    const draftAssets = savedDraft.template.assets || {};
+    const savedAssets = savedTemplate?.assets || {};
+    const assets = {
+      cover: draftAssets.cover || savedAssets.cover || "",
+      floralTop: draftAssets.floralTop || savedAssets.floralTop || "",
+      floralBottom: draftAssets.floralBottom || savedAssets.floralBottom || "",
+      frame: draftAssets.frame || savedAssets.frame || "",
+    };
+
+    return {
+      ...savedDraft,
+      template: { ...savedDraft.template, assets },
+      invitation: {
+        ...savedDraft.invitation,
+        cover: {
+          ...savedDraft.invitation?.cover,
+          imageData: savedDraft.invitation?.cover?.imageData || assets.cover,
+        },
+      },
+    };
+  } catch (error) {
+    console.error("Gagal membaca data preview Dahlia.", error);
     return null;
   }
 }
@@ -21,38 +47,39 @@ function AdminTemplatePreview() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    // Baca ulang berdasarkan slug setiap kali halaman preview dibuka atau URL berubah.
+    setDraft(readPreview(slug));
+
+    function refreshCurrentDraft() {
+      setDraft(readPreview(slug));
+    }
+
     function syncStorage(event) {
-      if (event.key?.startsWith(PREVIEW_STORAGE_PREFIX) && event.newValue) {
-        try {
-          const nextDraft = JSON.parse(event.newValue);
-          setDraft(nextDraft);
-          const nextSlug = event.key.slice(PREVIEW_STORAGE_PREFIX.length);
-          if (nextSlug && nextSlug !== slug) {
-            navigate(`/admin/template-preview/${nextSlug}`, { replace: true });
-          }
-        } catch {
-          // Abaikan data preview yang belum valid.
-        }
-      }
+      const currentKey = `${PREVIEW_STORAGE_PREFIX}${slug}`;
+      if (event.key === currentKey) refreshCurrentDraft();
     }
 
     window.addEventListener("storage", syncStorage);
+    window.addEventListener("pageshow", refreshCurrentDraft);
+    window.addEventListener("focus", refreshCurrentDraft);
 
+    let channel;
     if ("BroadcastChannel" in window) {
-      const channel = new BroadcastChannel("dahlia-template-preview");
+      channel = new BroadcastChannel("dahlia-template-preview");
       channel.onmessage = (event) => {
-        if (event.data?.draft) setDraft(event.data.draft);
-        if (event.data?.slug && event.data.slug !== slug) {
+        if (event.data?.slug === slug) refreshCurrentDraft();
+        else if (event.data?.slug && event.data.slug !== slug) {
           navigate(`/admin/template-preview/${event.data.slug}`, { replace: true });
         }
       };
-      return () => {
-        window.removeEventListener("storage", syncStorage);
-        channel.close();
-      };
     }
 
-    return () => window.removeEventListener("storage", syncStorage);
+    return () => {
+      window.removeEventListener("storage", syncStorage);
+      window.removeEventListener("pageshow", refreshCurrentDraft);
+      window.removeEventListener("focus", refreshCurrentDraft);
+      channel?.close();
+    };
   }, [slug, navigate]);
 
   async function copyUrl() {
