@@ -355,7 +355,14 @@ function AdminTemplates() {
     setForm((current) => ({ ...current, assets: { ...current.assets, [slot]: dataUrl } }));
   }
 
-  function updatePreviewText(field, value) {\n    const [group, key] = field.split(".");\n    setPreviewInvitation((current) => ({\n      ...current,\n      [group]: { ...current[group], [key]: value },\n    }));\n  }\n\n  function openPreview() {
+  function updatePreviewText(field, value) {
+    const [group, key] = field.split(".");
+    setPreviewInvitation((current) => ({
+      ...current,
+      [group]: { ...current[group], [key]: value },
+    }));
+  }
+\n  function openPreview() {
     window.open(previewUrl, "_blank", "noopener,noreferrer");
   }
 
