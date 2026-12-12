@@ -30,8 +30,9 @@ router.post("/", authenticate, requireAdmin, async (req, res, next) => {
     const { name, category, description = "", price = 39000, style = "elegant", thumbnail, design = {}, assets = {}, status = "DRAFT" } = req.body;
     if (!name?.trim() || !category?.trim()) return res.status(400).json({ message: "Nama dan kategori template wajib diisi." });
     const slug = makeSlug(req.body.slug || name);
+    const normalizedStatus = String(status).toUpperCase() === "PUBLISHED" ? "PUBLISHED" : "DRAFT";
     const template = await prisma.template.create({
-      data: { slug, name: name.trim(), category: category.trim(), description, price: Math.max(0, Number(price)), style, thumbnail, design, assets, status },
+      data: { slug, name: name.trim(), category: category.trim(), description, price: Math.max(0, Number(price)), style, thumbnail, design, assets, status: normalizedStatus },
     });
     res.status(201).json({ template });
   } catch (error) { next(error); }
@@ -42,6 +43,7 @@ router.patch("/:id", authenticate, requireAdmin, async (req, res, next) => {
     const allowed = ["name", "category", "description", "price", "style", "thumbnail", "design", "assets", "status"];
     const data = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
     if (req.body.slug) data.slug = makeSlug(req.body.slug);
+    if (data.status) data.status = String(data.status).toUpperCase() === "PUBLISHED" ? "PUBLISHED" : "DRAFT";
     if (data.price !== undefined) data.price = Math.max(0, Number(data.price));
     const template = await prisma.template.update({ where: { id: req.params.id }, data });
     res.json({ template });
