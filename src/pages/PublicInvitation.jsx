@@ -10,6 +10,7 @@ function PublicInvitation() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const guestName = searchParams.get("to") || "Tamu Undangan";
+  const guestToken = searchParams.get("guest") || "";
   const previewMode = searchParams.get("preview") === "1";
   const [isOpen, setIsOpen] = useState(previewMode);
   const audioRef = useRef(null);
@@ -140,6 +141,7 @@ function PublicInvitation() {
           attendance,
           guestCount: attendance === "Ya, hadir" ? Number(guestCount) : 0,
           message: message.trim(),
+          guestToken,
         },
       });
       const saved = {
