@@ -46,6 +46,21 @@ function PublicInvitation() {
 
   useEffect(() => {
     let active = true;
+    apiRequest(`/rsvp/${encodeURIComponent(slug)}`, { auth: false })
+      .then(({ rsvps = [] }) => {
+        if (!active) return;
+        setWishes(rsvps.map((item) => ({
+          ...item,
+          attendance: item.attendance === "ATTENDING" ? "Ya, hadir"
+            : item.attendance === "NOT_ATTENDING" ? "Maaf, belum bisa hadir" : "Masih belum yakin",
+        })));
+      })
+      .catch(() => { if (active) setWishes([]); });
+    return () => { active = false; };
+  }, [slug]);
+
+  useEffect(() => {
+    let active = true;
     apiRequest(`/invitations/public/${encodeURIComponent(slug)}`, { auth: false })
       .then(({ invitation: remote }) => {
         if (!active) return;
