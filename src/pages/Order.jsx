@@ -215,8 +215,9 @@ function Order() {
               </label>
             </section>
 
-            <button type="submit" className="order-submit">
-              Continue to Payment
+            {error && <p className="account-error" role="alert">{error}</p>}
+            <button type="submit" className="order-submit" disabled={loading}>
+              {loading ? "Menyimpan pesanan..." : "Buat Pesanan"}
             </button>
           </form>
 
