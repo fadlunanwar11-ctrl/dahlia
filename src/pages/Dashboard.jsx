@@ -9,7 +9,7 @@ import { apiRequest } from "../lib/api";
 function Dashboard() {
   const navigate = useNavigate();
   const [account] = useState(() => JSON.parse(localStorage.getItem("dahlia-account")));
-  const [invitation] = useState(() => {
+  const [invitation, setInvitation] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("dahlia-invitation")) || null;
     } catch {
@@ -40,6 +40,7 @@ function Dashboard() {
         const current = remote[0];
         const normalized = { ...current.data, id: current.id, invitationId: current.id, slug: current.slug, published: current.published, templateSlug: current.template?.slug || current.data?.templateSlug };
         localStorage.setItem("dahlia-invitation", JSON.stringify(normalized));
+        setInvitation(normalized);
       })
       .catch(() => {});
     return () => { active = false; };
