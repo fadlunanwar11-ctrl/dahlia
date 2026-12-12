@@ -25,7 +25,7 @@ router.post("/", authenticate, async (req, res, next) => {
         eventTime, venue: venue.trim(), address: address.trim(), total: template.price,
         invitation: {
           create: {
-            slug: makeSlug(`${groomName}-${brideName}`),
+            slug: makeSlug(`${groomName}-${brideName}-${Date.now()}`),
             userId: req.user.id,
             templateId: template.id,
             data: {
