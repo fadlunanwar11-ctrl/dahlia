@@ -43,7 +43,14 @@ app.use("/api/templates", templateRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/invitations", invitationRoutes);
 app.use("/api/guests", guestRoutes);
-app.use("/api/rsvp", rsvpRoutes);
+const rsvpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Terlalu banyak kiriman RSVP. Coba lagi nanti." },
+});
+app.use("/api/rsvp", rsvpLimiter, rsvpRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: "Endpoint tidak ditemukan." }));
 
