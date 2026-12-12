@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Check, Send } from "lucide-react";
 import InvitationPageContent from "../components/InvitationPageContent";
+import { apiRequest } from "../lib/api";
 
 const wishesKey = "dahlia-wishes";
 
@@ -13,6 +14,8 @@ function PublicInvitation() {
   const [isOpen, setIsOpen] = useState(previewMode);
   const audioRef = useRef(null);
   const [audioError, setAudioError] = useState("");
+  const [loadingInvitation, setLoadingInvitation] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [savedInvitation, setSavedInvitation] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("dahlia-invitation")) || null;
@@ -40,6 +43,30 @@ function PublicInvitation() {
   }, []);
 
   useEffect(() => () => audioRef.current?.pause(), []);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/invitations/public/${encodeURIComponent(slug)}`, { auth: false })
+      .then(({ invitation: remote }) => {
+        if (!active) return;
+        setSavedInvitation({
+          ...remote.data,
+          id: remote.id,
+          invitationId: remote.id,
+          slug: remote.slug,
+          templateSlug: remote.template?.slug || remote.data?.templateSlug,
+          published: remote.published,
+        });
+        setLoadError("");
+      })
+      .catch((error) => {
+        if (!active) return;
+        setLoadError(error.message);
+        if (!previewMode) setSavedInvitation(null);
+      })
+      .finally(() => { if (active) setLoadingInvitation(false); });
+    return () => { active = false; };
+  }, [slug, previewMode]);
 
   useEffect(() => {
     function syncInvitation(event) {
@@ -70,7 +97,7 @@ function PublicInvitation() {
     };
   }, []);
 
-  const invitation = savedInvitation || {
+  const invitation = savedInvitation || (previewMode ? {
     couple: { groomName: "Adrian", brideName: "Amelia" },
     event: {
       date: "2027-12-12",
@@ -84,29 +111,33 @@ function PublicInvitation() {
     gallery: [],
     gift: {},
     published: true,
-  };
+  } : null);
 
-  function submitWish(event) {
+  async function submitWish(event) {
     event.preventDefault();
     if (!name.trim() || !message.trim()) return;
-    const wish = {
-      id: Date.now(),
-      name: name.trim(),
-      attendance,
-      guestCount: attendance === "Ya, hadir" ? Number(guestCount) : 0,
-      message: message.trim(),
-    };
-    setWishes((previous) => {
-      const updated = [wish, ...previous];
-      localStorage.setItem(wishesKey, JSON.stringify(updated));
-      return updated;
-    });
-    if ("BroadcastChannel" in window) {
-      const channel = new BroadcastChannel("dahlia-rsvp");
-      channel.postMessage(wish);
-      channel.close();
+    try {
+      const result = await apiRequest(`/rsvp/${encodeURIComponent(slug)}`, {
+        method: "POST",
+        auth: false,
+        body: {
+          name: name.trim(),
+          attendance,
+          guestCount: attendance === "Ya, hadir" ? Number(guestCount) : 0,
+          message: message.trim(),
+        },
+      });
+      const saved = {
+        ...result.rsvp,
+        attendance: result.rsvp.attendance === "ATTENDING" ? "Ya, hadir"
+          : result.rsvp.attendance === "NOT_ATTENDING" ? "Maaf, belum bisa hadir" : "Masih belum yakin",
+      };
+      setWishes((previous) => [saved, ...previous]);
+      setMessage("");
+      setAudioError("");
+    } catch (error) {
+      setAudioError(error.message || "Ucapan gagal dikirim.");
     }
-    setMessage("");
   }
 
   function openInvitation() {
@@ -123,7 +154,15 @@ function PublicInvitation() {
     }, 100);
   }
 
-  if (invitation.published === false && !previewMode) {
+  if (loadingInvitation) {
+    return <main className="public-draft"><p>Memuat undangan...</p></main>;
+  }
+
+  if (!invitation && !previewMode) {
+    return <main className="public-draft"><h1>Undangan tidak ditemukan</h1><p>{loadError || "Tautan undangan tidak valid."}</p></main>;
+  }
+
+  if (invitation?.published === false && !previewMode) {
     return (
       <main className="public-draft">
         <h1>Undangan belum diterbitkan</h1>
