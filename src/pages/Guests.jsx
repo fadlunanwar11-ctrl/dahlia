@@ -169,7 +169,8 @@ function Guests() {
   }
 
   function getGuestLink(name) {
-    const guest = guests.find((item) => item.name === name);\n    const params = new URLSearchParams({ to: name, ...(guest?.token ? { guest: guest.token } : {}) });
+    const guest = guests.find((item) => item.name === name);
+    const params = new URLSearchParams({ to: name, ...(guest?.token ? { guest: guest.token } : {}) });
 
     return `${window.location.origin}/i/${invitationSlug}?${params}`;
   }
