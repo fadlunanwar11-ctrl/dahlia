@@ -16,7 +16,7 @@ Dahlia adalah aplikasi undangan pernikahan digital berbasis React yang menyediak
 
 ## 2. Backend
 
-Fitur backend berikut direncanakan setelah frontend selesai.
+Backend sudah tersedia pada folder `server/` dan menyediakan REST API untuk autentikasi, template, pesanan, undangan, daftar tamu, serta RSVP.
 
 | Teknologi | Fungsi |
 |---|---|
@@ -43,7 +43,7 @@ Fitur backend berikut direncanakan setelah frontend selesai.
 4. Lihat preview desktop/mobile di `/preview`, lalu terbitkan undangan.
 5. Buka tautan `/i/:slug?to=Nama%20Tamu` untuk melihat undangan dan menguji RSVP.
 
-Autentikasi permanen, penyimpanan lintas perangkat, Socket.IO, payment gateway, dan backend belum diaktifkan. RSVP, undangan, dan pesanan pada tahap ini merupakan simulasi lokal di browser.
+Autentikasi, penyimpanan lintas perangkat, template, pesanan, undangan, daftar tamu, dan RSVP menggunakan backend setelah database dikonfigurasi. Payment gateway dan penyimpanan gambar cloud belum diintegrasikan.
 
 ## Menjalankan Project
 
