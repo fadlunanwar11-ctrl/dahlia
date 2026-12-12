@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import templates from "../data/templates";
 import InvitationPageContent from "../components/InvitationPageContent";
+import { apiRequest } from "../lib/api";
 
 const STORAGE_KEY = "dahlia-admin-templates";
 const PREVIEW_STORAGE_PREFIX = "dahlia-template-preview:";
@@ -123,6 +124,26 @@ function AdminTemplates() {
   const [selectedVisualElement, setSelectedVisualElement] = useState("cover");
   const uploadInputRef = useRef(null);
   const previewChannelRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/templates?all=true", { auth: true })
+      .then(({ templates: remoteTemplates = [] }) => {
+        if (!active) return;
+        const normalized = remoteTemplates.map((item) => ({
+          ...item,
+          status: item.status.toLowerCase(),
+          assets: item.assets || {},
+          visualLayout: item.assets?.visualLayout || {},
+        }));
+        setItems(normalized);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      })
+      .catch((error) => {
+        if (active) setNotice(error.message || "Gagal memuat template dari server.");
+      });
+    return () => { active = false; };
+  }, []);
 
   const filtered = useMemo(
     () => items.filter((item) =>
@@ -270,7 +291,7 @@ function AdminTemplates() {
     }
   }
 
-  function saveTemplate(event) {
+  async function saveTemplate(event) {
     event.preventDefault();
     const name = form.name.trim();
     if (!name) {
@@ -289,38 +310,66 @@ function AdminTemplates() {
       return;
     }
 
-    const savedItem = {
-      ...form,
-      id: editing === "new" ? `custom-${Date.now()}` : editing,
+    const payload = {
       name,
       slug,
+      category: form.category,
+      description: form.description || "",
       price: Number(form.price) || 0,
+      style: form.style || "elegant",
+      status: form.status === "published" ? "PUBLISHED" : "DRAFT",
+      design: form.design,
+      assets: { ...form.assets, visualLayout: form.visualLayout || {} },
     };
-    const nextItems = editing === "new"
-      ? [...items, savedItem]
-      : items.map((item) => item.id === editing ? savedItem : item);
 
-    persist(nextItems);
-    setEditing(null);
-    setNotice("Template berhasil disimpan di browser ini.");
+    try {
+      const result = editing === "new"
+        ? await apiRequest("/templates", { method: "POST", body: payload, auth: true })
+        : await apiRequest(`/templates/${editing}`, { method: "PATCH", body: payload, auth: true });
+      const savedItem = {
+        ...result.template,
+        status: result.template.status.toLowerCase(),
+        visualLayout: result.template.assets?.visualLayout || {},
+      };
+      const nextItems = editing === "new"
+        ? [...items, savedItem]
+        : items.map((item) => item.id === editing ? savedItem : item);
+      persist(nextItems);
+      setEditing(null);
+      setNotice("Template berhasil disimpan ke database.");
+    } catch (error) {
+      setNotice(error.message || "Gagal menyimpan template ke server.");
+    }
   }
 
-  function toggleStatus(item) {
-    const nextItems = items.map((current) =>
-      current.id === item.id
-        ? { ...current, status: current.status === "published" ? "draft" : "published" }
-        : current
-    );
-    persist(nextItems);
+  async function toggleStatus(item) {
+    const status = item.status === "published" ? "DRAFT" : "PUBLISHED";
+    try {
+      const result = await apiRequest(`/templates/${item.id}`, {
+        method: "PATCH", auth: true, body: { status },
+      });
+      const updated = { ...result.template, status: result.template.status.toLowerCase() };
+      persist(items.map((current) => current.id === item.id ? {
+        ...updated, visualLayout: updated.assets?.visualLayout || {},
+      } : current));
+    } catch (error) {
+      setNotice(error.message || "Gagal mengubah status template.");
+    }
   }
 
-  function deleteTemplate(item) {
-    if (item.id <= 3) {
-      setNotice("Template bawaan Dahlia tidak bisa dihapus dari manager ini.");
+  async function deleteTemplate(item) {
+    if (["the-classic", "rose-garden", "modern-grace"].includes(item.slug)) {
+      setNotice("Template bawaan Dahlia tidak bisa dihapus.");
       return;
     }
     if (!window.confirm(`Hapus template "${item.name}"?`)) return;
-    persist(items.filter((current) => current.id !== item.id));
+    try {
+      await apiRequest(`/templates/${item.id}`, { method: "DELETE", auth: true });
+      persist(items.filter((current) => current.id !== item.id));
+      setNotice("Template berhasil dihapus dari database.");
+    } catch (error) {
+      setNotice(error.message || "Gagal menghapus template.");
+    }
   }
 
   const previewSlug = slugify(form.slug || form.name) || "preview-template";

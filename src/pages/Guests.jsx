@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, FileSpreadsheet, MessageCircle, Pencil, Trash2, Users, X } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
+import { apiRequest } from "../lib/api";
 
 function Guests() {
   const invitationSlug = (() => {
@@ -12,6 +13,7 @@ function Guests() {
     }
   })();
   const guestKey = "dahlia-guests";
+  const invitationId = (() => { try { return JSON.parse(localStorage.getItem("dahlia-invitation"))?.invitationId || null; } catch { return null; } })();
 
   const [guests, setGuests] = useState(() => {
     try {
@@ -59,6 +61,20 @@ function Guests() {
     return () => window.removeEventListener("storage", syncWishes);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/rsvp/${encodeURIComponent(invitationSlug)}`, { auth: false })
+      .then(({ rsvps = [] }) => {
+        if (active) setWishes(rsvps.map((item) => ({
+          ...item,
+          attendance: item.attendance === "ATTENDING" ? "Ya, hadir"
+            : item.attendance === "NOT_ATTENDING" ? "Maaf, belum bisa hadir" : "Masih belum yakin",
+        })));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [invitationSlug]);
+
   const attendingWishes = wishes.filter((wish) => wish.attendance === "Ya, hadir");
   const attendingCount = attendingWishes.reduce((total, wish) => total + Number(wish.guestCount || 1), 0);
   const [guestName, setGuestName] = useState("");
@@ -66,43 +82,58 @@ function Guests() {
   const [editingName, setEditingName] = useState("");
   const [importError, setImportError] = useState("");
 
-  function addGuest(e) {
+  useEffect(() => {
+    if (!invitationId) return;
+    let active = true;
+    apiRequest(`/guests/${invitationId}`, { auth: true })
+      .then(({ guests: remoteGuests = [] }) => {
+        if (!active) return;
+        setGuests(remoteGuests);
+        localStorage.setItem(guestKey, JSON.stringify(remoteGuests));
+      })
+      .catch((error) => { if (active) setImportError(error.message); });
+    return () => { active = false; };
+  }, [invitationId]);
+
+  async function reloadGuests() {
+    if (!invitationId) return;
+    const { guests: remoteGuests = [] } = await apiRequest(`/guests/${invitationId}`, { auth: true });
+    setGuests(remoteGuests);
+    localStorage.setItem(guestKey, JSON.stringify(remoteGuests));
+  }
+
+  async function addGuest(e) {
     e.preventDefault();
-
     const name = guestName.trim();
-
     if (!name) return;
-
-    setGuests((previous) => {
-      const updated = [...previous, { id: Date.now(), name }];
-      localStorage.setItem(guestKey, JSON.stringify(updated));
-      localStorage.setItem("dahlia-guests", JSON.stringify(updated));
-      return updated;
-    });
-
-    setGuestName("");
+    if (!invitationId) {
+      setImportError("Buat pesanan dan undangan terlebih dahulu sebelum mengelola tamu.");
+      return;
+    }
+    try {
+      await apiRequest(`/guests/${invitationId}`, { method: "POST", auth: true, body: { name } });
+      await reloadGuests();
+      setGuestName("");
+      setImportError("");
+    } catch (error) { setImportError(error.message); }
   }
 
-  function removeGuest(id) {
-    setGuests((previous) => {
-      const updated = previous.filter((guest) => guest.id !== id);
-      localStorage.setItem(guestKey, JSON.stringify(updated));
-      localStorage.setItem("dahlia-guests", JSON.stringify(updated));
-      return updated;
-    });
+  async function removeGuest(id) {
+    try {
+      await apiRequest(`/guests/${invitationId}/${id}`, { method: "DELETE", auth: true });
+      await reloadGuests();
+    } catch (error) { setImportError(error.message); }
   }
 
-  function saveGuests(updated) {
-    localStorage.setItem(guestKey, JSON.stringify(updated));
-    setGuests(updated);
-  }
-
-  function saveGuestEdit(id) {
+  async function saveGuestEdit(id) {
     const name = editingName.trim();
     if (!name) return;
-    saveGuests(guests.map((guest) => guest.id === id ? { ...guest, name } : guest));
-    setEditingId(null);
-    setEditingName("");
+    try {
+      await apiRequest(`/guests/${invitationId}/${id}`, { method: "PATCH", auth: true, body: { name } });
+      await reloadGuests();
+      setEditingId(null);
+      setEditingName("");
+    } catch (error) { setImportError(error.message); }
   }
 
   async function importSpreadsheet(event) {
@@ -112,32 +143,34 @@ function Guests() {
     try {
       let rows;
       if (file.name.toLowerCase().endsWith(".csv")) {
-        rows = (await file.text())
-          .replace(/^\uFEFF/, "")
-          .split(/\r?\n/)
+        rows = (await file.text()).replace(/^\\uFEFF/, "").split(/\\r?\\n/)
           .map((line) => [line.split(",")[0].replace(/^"|"$/g, "").trim()]);
       } else {
         const { default: readXlsxFile } = await import("read-excel-file/browser");
         rows = await readXlsxFile(file);
       }
-      const names = rows
-        .map((row) => String(row[0] || "").trim())
+      const names = rows.map((row) => String(row[0] || "").trim())
         .filter((name) => name && !["nama", "name", "nama tamu"].includes(name.toLowerCase()));
       if (!names.length) {
         setImportError("Tidak menemukan nama pada kolom pertama file.");
         return;
       }
-      const imported = names.map((name, index) => ({ id: Date.now() + index, name }));
-      saveGuests([...guests, ...imported]);
-    } catch {
-      setImportError("File tidak dapat dibaca. Gunakan format .xlsx atau .csv.");
+      if (!invitationId) throw new Error("Buat pesanan dan undangan terlebih dahulu sebelum mengimpor tamu.");
+      await apiRequest(`/guests/${invitationId}`, {
+        method: "POST", auth: true, body: { guests: names.map((name) => ({ name })) },
+      });
+      await reloadGuests();
+      setImportError(`${names.length} tamu berhasil diimpor ke database.`);
+    } catch (error) {
+      setImportError(error.message || "File tidak dapat dibaca. Gunakan format .xlsx atau .csv.");
     } finally {
       event.target.value = "";
     }
   }
 
   function getGuestLink(name) {
-    const params = new URLSearchParams({ to: name });
+    const guest = guests.find((item) => item.name === name);
+    const params = new URLSearchParams({ to: name, ...(guest?.token ? { guest: guest.token } : {}) });
 
     return `${window.location.origin}/i/${invitationSlug}?${params}`;
   }

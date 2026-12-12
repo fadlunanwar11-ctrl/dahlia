@@ -2,7 +2,8 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import templates from "../data/templates";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../lib/api";
 
 function getPublishedTemplates() {
   try {
@@ -23,7 +24,17 @@ function getPublishedTemplates() {
 
 function Catalog() {
   const [category, setCategory] = useState("Semua");
-  const availableTemplates = getPublishedTemplates();
+  const [availableTemplates, setAvailableTemplates] = useState(getPublishedTemplates);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/templates", { auth: false })
+      .then(({ templates: remote = [] }) => {
+        if (active && remote.length) setAvailableTemplates(remote);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   const categories = ["Semua", ...new Set(availableTemplates.map((item) => item.category))];
   const filteredTemplates = category === "Semua"
     ? availableTemplates

@@ -3,25 +3,27 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Edit3, ExternalLink, LogOut, Users } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
 import templates from "../data/templates";
+import { useEffect } from "react";
+import { apiRequest } from "../lib/api";
 
 function Dashboard() {
   const navigate = useNavigate();
   const [account] = useState(() => JSON.parse(localStorage.getItem("dahlia-account")));
-  const [invitation] = useState(() => {
+  const [invitation, setInvitation] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("dahlia-invitation")) || null;
     } catch {
       return null;
     }
   });
-  const [guests] = useState(() => {
+  const [guests, setGuests] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("dahlia-guests")) || [];
     } catch {
       return [];
     }
   });
-  const [wishes] = useState(() => {
+  const [wishes, setWishes] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("dahlia-wishes")) || [];
     } catch {
@@ -29,6 +31,38 @@ function Dashboard() {
     }
   });
   const templateName = templates.find((template) => template.slug === invitation?.templateSlug)?.name || "Rose Garden";
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/invitations/mine", { auth: true })
+      .then(async ({ invitations: remote = [] }) => {
+        if (!active || !remote.length) return;
+        const current = remote[0];
+        const normalized = { ...current.data, id: current.id, invitationId: current.id, slug: current.slug, published: current.published, templateSlug: current.template?.slug || current.data?.templateSlug };
+        localStorage.setItem("dahlia-invitation", JSON.stringify(normalized));
+        setInvitation(normalized);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!invitation?.invitationId) return;
+    let active = true;
+    Promise.all([
+      apiRequest(`/guests/${invitation.invitationId}`, { auth: true }),
+      apiRequest(`/rsvp/${encodeURIComponent(invitation.slug)}`, { auth: false }),
+    ]).then(([guestResult, rsvpResult]) => {
+      if (!active) return;
+      setGuests(guestResult.guests || []);
+      setWishes((rsvpResult.rsvps || []).map((item) => ({
+        ...item,
+        attendance: item.attendance === "ATTENDING" ? "Ya, hadir"
+          : item.attendance === "NOT_ATTENDING" ? "Maaf, belum bisa hadir" : "Masih belum yakin",
+      })));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [invitation?.invitationId, invitation?.slug]);
 
   function logout() {
     localStorage.removeItem("dahlia-account");

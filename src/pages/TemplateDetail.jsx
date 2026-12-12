@@ -2,6 +2,8 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Check } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../lib/api";
 import templates from "../data/templates";
 
 
@@ -24,8 +26,15 @@ function getPublishedTemplates() {
 
 function TemplateDetail() {
   const { slug } = useParams();
+  const [template, setTemplate] = useState(() => getPublishedTemplates().find((item) => item.slug === slug) || null);
 
-  const template = getPublishedTemplates().find((item) => item.slug === slug);
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/templates/${encodeURIComponent(slug)}`, { auth: false })
+      .then(({ template: remote }) => { if (active) setTemplate(remote); })
+      .catch(() => { if (active) setTemplate(null); });
+    return () => { active = false; };
+  }, [slug]);
 
   if (!template) {
     return (

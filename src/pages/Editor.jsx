@@ -4,6 +4,7 @@ import templates from "../data/templates";
 import DashboardLayout from "../components/DashboardLayout";
 import InvitationPageContent from "../components/InvitationPageContent";
 import { readOptimizedImage } from "../utils/imageUpload";
+import { apiRequest } from "../lib/api";
 
 const defaultTemplateDesign = {
   primaryColor: "#a76d72",
@@ -133,6 +134,27 @@ function Editor() {
       };
     }
   });
+  useEffect(() => {
+    if (invitation.invitationId) return;
+    let active = true;
+    apiRequest("/invitations/mine", { auth: true })
+      .then(({ invitations: remote = [] }) => {
+        if (!active || !remote.length) return;
+        const current = remote[0];
+        const normalized = {
+          ...current.data,
+          id: current.id,
+          invitationId: current.id,
+          slug: current.slug,
+          published: current.published,
+          templateSlug: current.template?.slug || current.data?.templateSlug,
+        };
+        setInvitation((previous) => previous.invitationId ? previous : normalized);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [invitation.invitationId]);
+
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
 
@@ -156,26 +178,37 @@ function Editor() {
     }
   }, [invitation, invitationKey, account?.email]);
 
-  function saveInvitation() {
+  async function saveInvitation() {
     try {
       localStorage.setItem(invitationKey, JSON.stringify(invitation));
       localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
     } catch {
-      setSaveError(
-        "Data terlalu besar untuk penyimpanan browser. Kurangi ukuran foto lalu coba lagi.",
-      );
+      setSaveError("Data terlalu besar untuk penyimpanan browser. Kurangi ukuran foto lalu coba lagi.");
       return;
     }
+
+    if (!invitation.invitationId) {
+      setSaveError("Undangan ini belum terhubung ke pesanan server. Buat pesanan melalui halaman katalog terlebih dahulu.");
+      return;
+    }
+
+    try {
+      await apiRequest(`/invitations/${invitation.invitationId}`, {
+        method: "PATCH", auth: true, body: { data: invitation },
+      });
+    } catch (error) {
+      setSaveError(error.message || "Gagal menyimpan undangan ke server.");
+      return;
+    }
+
     if ("BroadcastChannel" in window) {
       const channel = new BroadcastChannel("dahlia-invitation");
       channel.postMessage({ invitation, accountEmail: account?.email || null });
       channel.close();
     }
-    window.dispatchEvent(
-      new CustomEvent("dahlia-invitation-updated", {
-        detail: { invitation, accountEmail: account?.email || null },
-      }),
-    );
+    window.dispatchEvent(new CustomEvent("dahlia-invitation-updated", {
+      detail: { invitation, accountEmail: account?.email || null },
+    }));
     setSaved(true);
     setSaveError("");
     window.setTimeout(() => setSaved(false), 1800);
@@ -212,8 +245,23 @@ function Editor() {
     }));
   }
 
-  function setPublished(published) {
-    setInvitation((previous) => ({ ...previous, published }));
+  async function setPublished(published) {
+    if (!invitation.invitationId) {
+      setSaveError("Simpan pesanan melalui backend terlebih dahulu sebelum menerbitkan undangan.");
+      return;
+    }
+    try {
+      await apiRequest(`/invitations/${invitation.invitationId}`, {
+        method: "PATCH", auth: true, body: { data: invitation },
+      });
+      await apiRequest(`/invitations/${invitation.invitationId}/publish`, {
+        method: "PATCH", auth: true, body: { published },
+      });
+      setInvitation((previous) => ({ ...previous, published }));
+      setSaveError("");
+    } catch (error) {
+      setSaveError(error.message || "Status publikasi gagal diperbarui.");
+    }
   }
 
   function handleChange(section, field, value) {

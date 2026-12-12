@@ -1,19 +1,28 @@
 
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import templates from "../data/templates";
+import { apiRequest } from "../lib/api";
 
 function Order() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
-  const template = templates.find(
-    (item) => item.slug === slug
-  );
+  const [template, setTemplate] = useState(() => templates.find((item) => item.slug === slug) || null);
 
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/templates/${encodeURIComponent(slug)}`, { auth: false })
+      .then(({ template: remote }) => { if (active) setTemplate(remote); })
+      .catch(() => { if (active) setTemplate(null); });
+    return () => { active = false; };
+  }, [slug]);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     groomName: "",
     brideName: "",
@@ -35,37 +44,39 @@ function Order() {
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const order = {
-      template: template.name,
-      ...formData,
-      createdAt: new Date().toISOString(),
-    };
-    const previousOrders = JSON.parse(localStorage.getItem("dahlia-orders") || "[]");
-    localStorage.setItem("dahlia-orders", JSON.stringify([order, ...previousOrders]));
-    const invitation = {
-      templateSlug: template.slug,
-      couple: { groomName: formData.groomName, brideName: formData.brideName },
-      event: {
-        date: formData.eventDate,
-        time: formData.eventTime,
-        venue: formData.venue,
-        address: formData.address,
-        mapsUrl: "",
-      },
-      cover: { guestName: "", musicUrl: "", imageData: "" },
-      parents: { groomFather: "", groomMother: "", brideFather: "", brideMother: "" },
-      loveStory: [{ id: Date.now(), title: "Awal Pertemuan", date: "", description: "" }],
-      gallery: [],
-      gift: { bankName: "", accountNumber: "", accountHolder: "", qrisImage: "" },
-      published: false,
-      slug: `${formData.groomName}-${formData.brideName}`
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-    };
-    localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
-    navigate("/editor");
+    setError("");
+    if (!localStorage.getItem("dahlia-token")) {
+      navigate("/account", { state: { from: `/order/${slug}` } });
+      return;
+    }
+    setLoading(true);
+    try {
+      const result = await apiRequest("/orders", {
+        method: "POST",
+        auth: true,
+        body: {
+          templateSlug: slug,
+          ...formData,
+        },
+      });
+      const invitation = {
+        ...result.order.invitation.data,
+        id: result.order.invitation.id,
+        invitationId: result.order.invitation.id,
+        slug: result.order.invitation.slug,
+        templateSlug: result.order.template.slug,
+        published: result.order.invitation.published,
+      };
+      localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
+      localStorage.setItem("dahlia-current-order", JSON.stringify(result.order));
+      navigate("/editor");
+    } catch (requestError) {
+      setError(requestError.message || "Pesanan gagal dibuat. Coba lagi.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (!template) {
@@ -204,8 +215,9 @@ function Order() {
               </label>
             </section>
 
-            <button type="submit" className="order-submit">
-              Continue to Payment
+            {error && <p className="account-error" role="alert">{error}</p>}
+            <button type="submit" className="order-submit" disabled={loading}>
+              {loading ? "Menyimpan pesanan..." : "Buat Pesanan"}
             </button>
           </form>
 
