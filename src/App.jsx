@@ -12,6 +12,7 @@ import PreviewPage from "./pages/PreviewPage";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminTemplates from "./pages/AdminTemplates";
 import AdminTemplatePreview from "./pages/AdminTemplatePreview";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
@@ -22,14 +23,18 @@ function App() {
         <Route path="/catalog/:slug" element={<TemplateDetail />} />
         <Route path="/order/:slug" element={<Order />} />
         <Route path="/account" element={<Account />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/editor" element={<Editor />} />
-        <Route path="/guests" element={<Guests />} />
-        <Route path="/preview" element={<PreviewPage />} />
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/editor" element={<ProtectedRoute><Editor /></ProtectedRoute>} />
+        <Route path="/guests" element={<ProtectedRoute><Guests /></ProtectedRoute>} />
+        <Route path="/preview" element={<ProtectedRoute><PreviewPage /></ProtectedRoute>} />
         <Route path="/i/:slug" element={<PublicInvitation />} />
-        <Route path="/admin/template-preview/:slug" element={<AdminTemplatePreview />} />
 
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route path="/admin/template-preview/:slug" element={
+          <ProtectedRoute requireAdmin><AdminTemplatePreview /></ProtectedRoute>
+        } />
+        <Route path="/admin" element={
+          <ProtectedRoute requireAdmin><AdminLayout /></ProtectedRoute>
+        }>
           <Route index element={<Navigate to="templates" replace />} />
           <Route path="templates" element={<AdminTemplates />} />
         </Route>
