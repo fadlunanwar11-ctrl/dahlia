@@ -1,6 +1,6 @@
 
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -11,9 +11,15 @@ function Order() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
-  const template = templates.find(
-    (item) => item.slug === slug
-  );
+  const [template, setTemplate] = useState(() => templates.find((item) => item.slug === slug) || null);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/templates/${encodeURIComponent(slug)}`, { auth: false })
+      .then(({ template: remote }) => { if (active) setTemplate(remote); })
+      .catch(() => { if (active) setTemplate(null); });
+    return () => { active = false; };
+  }, [slug]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
