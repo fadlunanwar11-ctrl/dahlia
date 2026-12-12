@@ -134,6 +134,27 @@ function Editor() {
       };
     }
   });
+  useEffect(() => {
+    if (invitation.invitationId) return;
+    let active = true;
+    apiRequest("/invitations/mine", { auth: true })
+      .then(({ invitations: remote = [] }) => {
+        if (!active || !remote.length) return;
+        const current = remote[0];
+        const normalized = {
+          ...current.data,
+          id: current.id,
+          invitationId: current.id,
+          slug: current.slug,
+          published: current.published,
+          templateSlug: current.template?.slug || current.data?.templateSlug,
+        };
+        setInvitation((previous) => previous.invitationId ? previous : normalized);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [invitation.invitationId]);
+
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
 
