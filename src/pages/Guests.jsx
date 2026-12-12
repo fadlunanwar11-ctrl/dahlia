@@ -61,6 +61,20 @@ function Guests() {
     return () => window.removeEventListener("storage", syncWishes);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/rsvp/${encodeURIComponent(invitationSlug)}`, { auth: false })
+      .then(({ rsvps = [] }) => {
+        if (active) setWishes(rsvps.map((item) => ({
+          ...item,
+          attendance: item.attendance === "ATTENDING" ? "Ya, hadir"
+            : item.attendance === "NOT_ATTENDING" ? "Maaf, belum bisa hadir" : "Masih belum yakin",
+        })));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [invitationSlug]);
+
   const attendingWishes = wishes.filter((wish) => wish.attendance === "Ya, hadir");
   const attendingCount = attendingWishes.reduce((total, wish) => total + Number(wish.guestCount || 1), 0);
   const [guestName, setGuestName] = useState("");
@@ -155,7 +169,7 @@ function Guests() {
   }
 
   function getGuestLink(name) {
-    const params = new URLSearchParams({ to: name });
+    const guest = guests.find((item) => item.name === name);\n    const params = new URLSearchParams({ to: name, ...(guest?.token ? { guest: guest.token } : {}) });
 
     return `${window.location.origin}/i/${invitationSlug}?${params}`;
   }
