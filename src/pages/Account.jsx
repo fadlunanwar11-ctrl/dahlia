@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, LockKeyhole, Mail, User } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -16,6 +16,7 @@ function readAccount() {
 
 function Account() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
@@ -53,7 +54,7 @@ function Account() {
       localStorage.setItem("dahlia-token", result.token);
       localStorage.setItem("dahlia-account", JSON.stringify(result.user));
       setExisting(result.user);
-      navigate("/dashboard");
+      navigate(location.state?.from || "/dashboard", { replace: true });
     } catch (requestError) {
       setError(requestError.message);
     } finally {
