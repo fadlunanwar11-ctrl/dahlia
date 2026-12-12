@@ -47,7 +47,8 @@ app.use("/api/rsvp", rsvpRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: "Endpoint tidak ditemukan." }));
 
-app.use((error, _req, res, _next) => {
+app.use((error, _req, res, next) => {
+  void next;
   console.error(error);
   if (error.code === "P2002") return res.status(409).json({ message: "Data sudah digunakan." });
   if (error.code === "P2025") return res.status(404).json({ message: "Data tidak ditemukan." });
