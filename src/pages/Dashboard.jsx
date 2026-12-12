@@ -16,14 +16,14 @@ function Dashboard() {
       return null;
     }
   });
-  const [guests] = useState(() => {
+  const [guests, setGuests] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("dahlia-guests")) || [];
     } catch {
       return [];
     }
   });
-  const [wishes] = useState(() => {
+  const [wishes, setWishes] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("dahlia-wishes")) || [];
     } catch {
@@ -45,6 +45,24 @@ function Dashboard() {
       .catch(() => {});
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!invitation?.invitationId) return;
+    let active = true;
+    Promise.all([
+      apiRequest(`/guests/${invitation.invitationId}`, { auth: true }),
+      apiRequest(`/rsvp/${encodeURIComponent(invitation.slug)}`, { auth: false }),
+    ]).then(([guestResult, rsvpResult]) => {
+      if (!active) return;
+      setGuests(guestResult.guests || []);
+      setWishes((rsvpResult.rsvps || []).map((item) => ({
+        ...item,
+        attendance: item.attendance === "ATTENDING" ? "Ya, hadir"
+          : item.attendance === "NOT_ATTENDING" ? "Maaf, belum bisa hadir" : "Masih belum yakin",
+      })));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [invitation?.invitationId, invitation?.slug]);
 
   function logout() {
     localStorage.removeItem("dahlia-account");
