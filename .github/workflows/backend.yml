@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/backend-api
+      - feature/backend-fullstack
   pull_request:
     branches:
       - main
+      - feature/admin-template-manager
 
 jobs:
   backend:
