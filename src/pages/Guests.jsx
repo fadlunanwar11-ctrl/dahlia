@@ -122,6 +122,38 @@ function Guests() {
     } catch (error) { setImportError(error.message); }
   }
 
+  async function importSpreadsheet(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImportError("");
+    try {
+      let rows;
+      if (file.name.toLowerCase().endsWith(".csv")) {
+        rows = (await file.text()).replace(/^\\uFEFF/, "").split(/\\r?\\n/)
+          .map((line) => [line.split(",")[0].replace(/^"|"$/g, "").trim()]);
+      } else {
+        const { default: readXlsxFile } = await import("read-excel-file/browser");
+        rows = await readXlsxFile(file);
+      }
+      const names = rows.map((row) => String(row[0] || "").trim())
+        .filter((name) => name && !["nama", "name", "nama tamu"].includes(name.toLowerCase()));
+      if (!names.length) {
+        setImportError("Tidak menemukan nama pada kolom pertama file.");
+        return;
+      }
+      if (!invitationId) throw new Error("Buat pesanan dan undangan terlebih dahulu sebelum mengimpor tamu.");
+      await apiRequest(`/guests/${invitationId}`, {
+        method: "POST", auth: true, body: { guests: names.map((name) => ({ name })) },
+      });
+      await reloadGuests();
+      setImportError(`${names.length} tamu berhasil diimpor ke database.`);
+    } catch (error) {
+      setImportError(error.message || "File tidak dapat dibaca. Gunakan format .xlsx atau .csv.");
+    } finally {
+      event.target.value = "";
+    }
+  }
+
   function getGuestLink(name) {
     const params = new URLSearchParams({ to: name });
 
