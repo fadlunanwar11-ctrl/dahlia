@@ -62,7 +62,17 @@ function PublicInvitation() {
 
   useEffect(() => {
     let active = true;
-    apiRequest(`/invitations/public/${encodeURIComponent(slug)}`, { auth: false })
+    const cachedInvitationId = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("dahlia-invitation"))?.invitationId || null;
+      } catch {
+        return null;
+      }
+    })();
+    const invitationRequest = previewMode && cachedInvitationId
+      ? apiRequest(`/invitations/${encodeURIComponent(cachedInvitationId)}`, { auth: true })
+      : apiRequest(`/invitations/public/${encodeURIComponent(slug)}`, { auth: false });
+    invitationRequest
       .then(({ invitation: remote }) => {
         if (!active) return;
         setSavedInvitation({
