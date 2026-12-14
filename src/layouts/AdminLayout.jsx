@@ -1,9 +1,10 @@
 import { NavLink, Outlet, Link } from "react-router-dom";
-import { LayoutDashboard, Palette, ExternalLink, Flower2 } from "lucide-react";
+import { LayoutDashboard, Palette, ExternalLink, Flower2, ShoppingBag } from "lucide-react";
 
 const navigation = [
   { to: "/admin", label: "Ringkasan", icon: LayoutDashboard, end: true },
   { to: "/admin/templates", label: "Template", icon: Palette },
+  { to: "/admin/orders", label: "Pesanan & Pembayaran", icon: ShoppingBag },
 ];
 
 function AdminLayout() {

@@ -23,6 +23,7 @@ function Dashboard() {
       return [];
     }
   });
+  const [orders, setOrders] = useState([]);
   const [wishes, setWishes] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("dahlia-wishes")) || [];
@@ -31,6 +32,12 @@ function Dashboard() {
     }
   });
   const templateName = templates.find((template) => template.slug === invitation?.templateSlug)?.name || "Rose Garden";
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/orders/mine", { auth: true }).then(({ orders: remote = [] }) => { if (active) setOrders(remote); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -66,6 +73,7 @@ function Dashboard() {
 
   function logout() {
     localStorage.removeItem("dahlia-account");
+    localStorage.removeItem("dahlia-token");
     navigate("/");
   }
 
@@ -107,6 +115,11 @@ function Dashboard() {
           </div>
         </section>
 
+        
+        <section className="mx-auto mt-8 max-w-6xl rounded-3xl border border-[#eadfd9] bg-white p-6 shadow-sm md:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><span className="text-[10px] font-bold tracking-[.2em] text-[#a76d72]">ORDER HISTORY</span><h2 className="mt-2 font-serif text-2xl text-[#514240]">Pesanan & Pembayaran</h2></div><Link to="/design" className="rounded-full bg-[#a76d72] px-5 py-2.5 text-xs font-bold text-white">Pesan undangan</Link></div>
+          {orders.length ? <div className="mt-5 divide-y divide-[#f0e6e1]">{orders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-4 py-4"><div><p className="text-xs font-bold text-[#a76d72]">{order.orderNumber}</p><p className="mt-1 font-semibold text-[#514240]">{order.template?.name || "Undangan Dahlia"}</p><p className="mt-1 text-xs text-[#927f7b]">Rp{Number(order.total).toLocaleString("id-ID")} · {new Date(order.createdAt).toLocaleDateString("id-ID")}</p></div><div className="flex items-center gap-3"><span className="rounded-full bg-stone-100 px-3 py-1.5 text-[11px] font-bold">{order.paymentStatus === "PAID" ? "Lunas" : order.paymentStatus === "SUBMITTED" ? "Menunggu verifikasi" : order.paymentStatus === "REJECTED" ? "Perlu konfirmasi ulang" : "Belum dibayar"}</span>{order.paymentStatus === "PAID" ? <Link to="/editor" className="text-xs font-bold text-[#a76d72]">Edit undangan</Link> : <Link to={"/payment/" + order.id} className="text-xs font-bold text-[#a76d72]">Detail pembayaran</Link>}</div></div>)}</div> : <p className="mt-5 text-sm text-[#927f7b]">Belum ada pesanan. Pilih template untuk memulai undangan pertamamu.</p>}
+        </section>
         <section className="dashboard-shortcuts mx-auto max-w-6xl">
           <Link to="/editor">
             <Edit3 />

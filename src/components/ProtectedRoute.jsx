@@ -1,24 +1,54 @@
+import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-
-function readAccount() {
-  try {
-    return JSON.parse(localStorage.getItem("dahlia-account"));
-  } catch {
-    return null;
-  }
-}
+import { apiRequest } from "../lib/api";
 
 function ProtectedRoute({ children, requireAdmin = false }) {
   const location = useLocation();
-  const account = readAccount();
-  const token = localStorage.getItem("dahlia-token");
+  const [status, setStatus] = useState("checking");
+  const [account, setAccount] = useState(null);
 
-  if (!token || !account) {
+  useEffect(() => {
+    let active = true;
+    const token = localStorage.getItem("dahlia-token");
+
+    if (!token) {
+      setStatus("guest");
+      return () => { active = false; };
+    }
+
+    apiRequest("/auth/me", { auth: true })
+      .then(({ user }) => {
+        if (!active) return;
+        localStorage.setItem("dahlia-account", JSON.stringify(user));
+        setAccount(user);
+        setStatus("authenticated");
+      })
+      .catch(() => {
+        if (!active) return;
+        localStorage.removeItem("dahlia-token");
+        localStorage.removeItem("dahlia-account");
+        setStatus("guest");
+      });
+
+    return () => { active = false; };
+  }, []);
+
+  if (status === "checking") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-dahlia-cream">
+        <p className="text-sm text-[#927f7b]">Memeriksa sesi akun...</p>
+      </main>
+    );
+  }
+
+  if (status === "guest") {
     return <Navigate to="/account" replace state={{ from: location.pathname }} />;
   }
-  if (requireAdmin && account.role !== "ADMIN") {
+
+  if (requireAdmin && account?.role !== "ADMIN") {
     return <Navigate to="/dashboard" replace />;
   }
+
   return children;
 }
 

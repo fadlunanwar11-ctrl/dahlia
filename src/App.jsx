@@ -11,6 +11,8 @@ import Dashboard from "./pages/Dashboard";
 import PreviewPage from "./pages/PreviewPage";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminTemplates from "./pages/AdminTemplates";
+import AdminOrders from "./pages/AdminOrders";
+import PaymentPage from "./pages/PaymentPage";
 import AdminTemplatePreview from "./pages/AdminTemplatePreview";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -24,6 +26,7 @@ function App() {
         <Route path="/catalog" element={<Catalog />} />
         <Route path="/catalog/:slug" element={<TemplateDetail />} />
         <Route path="/order/:slug" element={<Order />} />
+        <Route path="/payment/:orderId" element={<ProtectedRoute><PaymentPage /></ProtectedRoute>} />
         <Route path="/account" element={<Account />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/editor" element={<ProtectedRoute><Editor /></ProtectedRoute>} />
@@ -39,6 +42,7 @@ function App() {
         }>
           <Route index element={<Navigate to="templates" replace />} />
           <Route path="templates" element={<AdminTemplates />} />
+          <Route path="orders" element={<AdminOrders />} />
         </Route>
       </Routes>
     </BrowserRouter>

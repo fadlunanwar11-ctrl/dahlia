@@ -22,6 +22,7 @@ function DashboardLayout({ children, title }) {
 
   function logout() {
     localStorage.removeItem("dahlia-account");
+    localStorage.removeItem("dahlia-token");
     navigate("/");
   }
 
