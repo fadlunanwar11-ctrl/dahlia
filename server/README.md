@@ -37,6 +37,10 @@ Health check: `GET http://localhost:5000/api/health`.
 | POST | /api/orders | Login |
 | GET | /api/orders/mine | Login |
 | GET | /api/orders | Admin |
+| GET | /api/orders/payment-instructions | Publik, metode pembayaran aktif |
+| GET | /api/orders/:id | Pemilik/Admin |
+| POST | /api/orders/:id/payment-submission | Pemilik, konfirmasi transfer manual |
+| PATCH | /api/orders/:id/payment-status | Admin, verifikasi PAID/REJECTED |
 | PATCH | /api/orders/:id/status | Admin |
 | GET | /api/invitations/mine | Login |
 | GET | /api/invitations/public/:slug | Publik, hanya undangan terbit |
@@ -50,7 +54,9 @@ Endpoint terlindungi menggunakan `Authorization: Bearer <token>`. Kepemilikan un
 
 ## Catatan
 
-- Payment gateway belum diaktifkan. Pesanan dibuat dengan status PENDING; jangan menandai lunas tanpa integrasi pembayaran dan verifikasi transaksi.
+- Pembayaran tahap ini menggunakan transfer bank/QRIS manual. Isi `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NAME`, `PAYMENT_ACCOUNT_NUMBER`, atau `PAYMENT_QRIS_IMAGE_URL` di `.env` berdasarkan rekening/QRIS resmi Dahlia.
+- Pelanggan mengirim referensi transaksi; admin wajib mencocokkan dana yang benar-benar masuk sebelum menandai PAID. Tidak ada auto-verification atau klaim bukti transfer otomatis.
+- Undangan yang terhubung ke pesanan hanya dapat diterbitkan setelah `paymentStatus=PAID`.
 - Upload gambar saat ini belum memakai object storage. Simpan URL aset pada data template/undangan; siapkan layanan object storage sebelum menerima upload produksi.
 - Untuk deployment, gunakan HTTPS, secret yang kuat, backup PostgreSQL, dan batasi akses admin.
 - Data demo browser lama di localStorage tidak otomatis dipindahkan ke PostgreSQL.
