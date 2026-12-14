@@ -45,4 +45,5 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number || 3 }}
           LLM_BASE_URL: https://generativelanguage.googleapis.com/v1beta/openai/
+          RKP_AGENT_MODEL: gemini-2.5-flash
         run: repokeeper agent --repo "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER"
