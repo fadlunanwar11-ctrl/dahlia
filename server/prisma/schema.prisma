@@ -26,6 +26,13 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum PaymentStatus {
+  PENDING
+  SUBMITTED
+  PAID
+  REJECTED
+}
+
 enum AttendanceStatus {
   ATTENDING
   NOT_ATTENDING
@@ -80,7 +87,13 @@ model Order {
   venue        String
   address      String
   total        Int
-  status       OrderStatus @default(PENDING)
+  status       OrderStatus  @default(PENDING)
+  paymentStatus PaymentStatus @default(PENDING)
+  paymentReference String?
+  paymentNote String?
+  adminPaymentNote String?
+  paymentSubmittedAt DateTime?
+  paidAt DateTime?
   user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   template     Template    @relation(fields: [templateId], references: [id])
   invitation   Invitation?
