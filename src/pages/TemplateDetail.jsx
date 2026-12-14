@@ -5,10 +5,27 @@ import Footer from "../components/Footer";
 import templates from "../data/templates";
 
 
+function getPublishedTemplates() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("dahlia-admin-templates"));
+    if (!Array.isArray(saved)) return templates;
+    const managedBySlug = new Map(saved.map((item) => [item.slug, item]));
+    const builtIn = templates
+      .map((item) => managedBySlug.get(item.slug) || item)
+      .filter((item) => item.status !== "draft");
+    const custom = saved.filter(
+      (item) => item.status === "published" && !templates.some((base) => base.slug === item.slug)
+    );
+    return [...builtIn, ...custom];
+  } catch {
+    return templates;
+  }
+}
+
 function TemplateDetail() {
   const { slug } = useParams();
 
-  const template = templates.find((item) => item.slug === slug);
+  const template = getPublishedTemplates().find((item) => item.slug === slug);
 
   if (!template) {
     return (

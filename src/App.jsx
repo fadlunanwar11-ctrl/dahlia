@@ -1,5 +1,4 @@
-
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import TemplateDetail from "./pages/TemplateDetail";
 import Home from "./pages/Home";
 import Catalog from "./pages/Catalog";
@@ -10,6 +9,9 @@ import PublicInvitation from "./pages/PublicInvitation";
 import Account from "./pages/Account";
 import Dashboard from "./pages/Dashboard";
 import PreviewPage from "./pages/PreviewPage";
+import AdminLayout from "./layouts/AdminLayout";
+import AdminTemplates from "./pages/AdminTemplates";
+import AdminTemplatePreview from "./pages/AdminTemplatePreview";
 
 function App() {
   return (
@@ -25,6 +27,12 @@ function App() {
         <Route path="/guests" element={<Guests />} />
         <Route path="/preview" element={<PreviewPage />} />
         <Route path="/i/:slug" element={<PublicInvitation />} />
+        <Route path="/admin/template-preview/:slug" element={<AdminTemplatePreview />} />
+
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<Navigate to="templates" replace />} />
+          <Route path="templates" element={<AdminTemplates />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

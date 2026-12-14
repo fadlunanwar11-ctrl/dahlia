@@ -4,12 +4,30 @@ import templates from "../data/templates";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 
+function getPublishedTemplates() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("dahlia-admin-templates"));
+    if (!Array.isArray(saved)) return templates;
+    const managedBySlug = new Map(saved.map((item) => [item.slug, item]));
+    const builtIn = templates
+      .map((item) => managedBySlug.get(item.slug) || item)
+      .filter((item) => item.status !== "draft");
+    const custom = saved.filter(
+      (item) => item.status === "published" && !templates.some((base) => base.slug === item.slug)
+    );
+    return [...builtIn, ...custom];
+  } catch {
+    return templates;
+  }
+}
+
 function Catalog() {
   const [category, setCategory] = useState("Semua");
-  const categories = ["Semua", ...new Set(templates.map((item) => item.category))];
+  const availableTemplates = getPublishedTemplates();
+  const categories = ["Semua", ...new Set(availableTemplates.map((item) => item.category))];
   const filteredTemplates = category === "Semua"
-    ? templates
-    : templates.filter((item) => item.category === category);
+    ? availableTemplates
+    : availableTemplates.filter((item) => item.category === category);
 
   return (
     <>

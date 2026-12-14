@@ -33,11 +33,12 @@ function DashboardLayout({ children, title }) {
   ];
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">
-      <aside className="border-r border-dahlia-rose/10 bg-[#5b4948] px-5 py-5 text-white lg:flex lg:h-screen lg:flex-col lg:sticky lg:top-0 lg:px-5 lg:py-6">
-        <Link to="/" className="text-3xl font-bold">dahlia<span className="text-dahlia-gold">.</span></Link>
+    <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      <aside className="z-40 border-b border-dahlia-rose/10 bg-[#5b4948] px-4 py-3 text-white lg:flex lg:h-screen lg:flex-col lg:border-r lg:border-b-0 lg:px-5 lg:py-6 lg:sticky lg:top-0">
+        <Link to="/" className="hidden text-3xl font-bold lg:block">dahlia<span className="text-dahlia-gold">.</span></Link>
+        <Link to="/" className="mb-2 block text-center text-lg font-bold lg:hidden">dahlia<span className="text-dahlia-gold">.</span></Link>
 
-        <nav className="mt-4 grid grid-cols-4 gap-1 lg:mt-10 lg:block lg:space-y-2" aria-label="Dashboard navigation">
+        <nav className="grid grid-cols-4 gap-1 lg:mt-10 lg:block lg:space-y-2" aria-label="Dashboard navigation">
           {menu.map((item) => {
             const Icon = item.icon;
             const active = location.pathname === item.to;

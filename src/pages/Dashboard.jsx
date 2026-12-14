@@ -37,8 +37,8 @@ function Dashboard() {
 
   return (
     <DashboardLayout title="Dashboard">
-      <main className="bg-dahlia-cream p-5 md:p-10">
-        <header className="flex items-start justify-between">
+      <main className="min-h-screen bg-dahlia-cream p-5 md:p-8 lg:p-10">
+        <header className="mx-auto flex max-w-6xl items-start justify-between">
           <div>
             <span>DAHLIA DASHBOARD</span>
             <h1>Undangan Saya</h1>
@@ -47,7 +47,7 @@ function Dashboard() {
           <button type="button" onClick={logout}><LogOut size={17} /> Keluar</button>
         </header>
 
-        <section className="mt-8 grid overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_rgba(77,55,52,.08)] md:grid-cols-[280px_1fr]">
+        <section className="mx-auto mt-8 grid max-w-6xl overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_rgba(77,55,52,.08)] md:grid-cols-[300px_minmax(0,1fr)]">
           <div className="flex min-h-64 flex-col justify-end bg-[linear-gradient(145deg,#5b4948,#a76d72)] p-7 text-white">
             <span>THE WEDDING OF</span>
             <h2>{invitation?.couple?.groomName || "Adrian"} <i>&</i> {invitation?.couple?.brideName || "Amelia"}</h2>
@@ -73,7 +73,7 @@ function Dashboard() {
           </div>
         </section>
 
-        <section className="dashboard-shortcuts">
+        <section className="dashboard-shortcuts mx-auto max-w-6xl">
           <Link to="/editor">
             <Edit3 />
             <div><strong>Editor Undangan</strong><span>Lengkapi detail mempelai, acara, cerita, dan hadiah</span></div>
