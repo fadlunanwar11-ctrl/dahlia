@@ -71,7 +71,7 @@ function Order() {
       };
       localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
       localStorage.setItem("dahlia-current-order", JSON.stringify(result.order));
-      navigate("/editor");
+      navigate(`/payment/${result.order.id}`);
     } catch (requestError) {
       setError(requestError.message || "Pesanan gagal dibuat. Coba lagi.");
     } finally {
@@ -99,13 +99,13 @@ function Order() {
       <main className="mx-auto max-w-6xl px-6 py-12 md:px-12">
         <Link to={`/design/${slug}`} className="mb-8 inline-flex items-center gap-2 text-sm text-dahlia-muted">
           <ArrowLeft size={17} />
-          Back to Template
+          Kembali ke Template
         </Link>
 
         <div className="text-center">
-          <span>START YOUR ORDER</span>
-          <h1>Let's Create Your Invitation</h1>
-          <p>Fill in your wedding details below.</p>
+          <span>PESAN UNDANGAN</span>
+          <h1>Buat Pesanan Undangan</h1>
+          <p>Isi data acara dan akun. Setelah pesanan dibuat, lanjutkan konfirmasi pembayaran.</p>
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -114,7 +114,7 @@ function Order() {
               <h2>01. Wedding Details</h2>
 
               <label>
-                Groom's Full Name
+                Nama Mempelai Pria
                 <input
                   name="groomName"
                   value={formData.groomName}
@@ -124,7 +124,7 @@ function Order() {
               </label>
 
               <label>
-                Bride's Full Name
+                Nama Mempelai Wanita
                 <input
                   name="brideName"
                   value={formData.brideName}
@@ -135,7 +135,7 @@ function Order() {
 
               <div className="form-row">
                 <label>
-                  Wedding Date
+                  Tanggal Acara
                   <input
                     type="date"
                     name="eventDate"
@@ -146,7 +146,7 @@ function Order() {
                 </label>
 
                 <label>
-                  Wedding Time
+                  Waktu Acara
                   <input
                     type="time"
                     name="eventTime"
@@ -158,7 +158,7 @@ function Order() {
               </div>
 
               <label>
-                Venue Name
+                Nama Lokasi
                 <input
                   name="venue"
                   value={formData.venue}
@@ -168,7 +168,7 @@ function Order() {
               </label>
 
               <label>
-                Venue Address
+                Alamat Lokasi
                 <textarea
                   name="address"
                   value={formData.address}
@@ -183,7 +183,7 @@ function Order() {
               <h2>02. Customer Information</h2>
 
               <label>
-                Your Full Name
+                Nama Pemesan
                 <input
                   name="customerName"
                   value={formData.customerName}
@@ -193,7 +193,7 @@ function Order() {
               </label>
 
               <label>
-                Email Address
+                Alamat Email
                 <input
                   type="email"
                   name="email"
@@ -204,7 +204,7 @@ function Order() {
               </label>
 
               <label>
-                WhatsApp Number
+                Nomor WhatsApp
                 <input
                   type="tel"
                   name="whatsapp"
@@ -222,7 +222,7 @@ function Order() {
           </form>
 
           <aside className="order-summary">
-            <span>YOUR SELECTION</span>
+            <span>RINGKASAN PESANAN</span>
             <h2>{template.name}</h2>
             <p>{template.category}</p>
             <div className="summary-divider" />
@@ -232,7 +232,7 @@ function Order() {
                 Rp{template.price.toLocaleString("id-ID")}
               </strong>
             </div>
-            <small>Basic Instant Invitation</small>
+            <small>Paket Basic · Undangan digital</small>
           </aside>
         </div>
       </main>
