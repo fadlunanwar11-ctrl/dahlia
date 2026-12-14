@@ -459,24 +459,51 @@ function Editor() {
             <div className="editor-section" data-studio-panel="theme" hidden={activePanel !== "theme"}>
               <h2>03. Cover Settings</h2>
 
-              <label>
-                Pilih Desain
-                <select
-                  value={invitation.templateSlug || "rose-garden"}
-                  onChange={(e) =>
-                    setInvitation((previous) => ({
-                      ...previous,
-                      templateSlug: e.target.value,
-                    }))
-                  }
-                >
-                  {availableTemplates.map((template) => (
-                    <option value={template.slug} key={template.id}>
-                      {template.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="studio-field">
+                <div className="studio-field-heading">
+                  <strong>Pilih preset desain</strong>
+                  <span>{availableTemplates.length} tema</span>
+                </div>
+                <div className="template-preset-grid">
+                  {availableTemplates.map((template) => {
+                    const isSelected = invitation.templateSlug === template.slug;
+                    const colors = template.design || {};
+                    return (
+                      <button
+                        type="button"
+                        key={template.slug}
+                        className={`template-preset-card ${isSelected ? "active" : ""}`}
+                        aria-pressed={isSelected}
+                        onClick={() =>
+                          setInvitation((previous) => ({
+                            ...previous,
+                            templateSlug: template.slug,
+                          }))
+                        }
+                      >
+                        <span
+                          className={`template-preset-art template-preset-${template.style || "floral"}`}
+                          style={{
+                            backgroundColor: colors.backgroundColor || "#fff8f5",
+                            borderColor: colors.frameColor || "#c5a77d",
+                          }}
+                        >
+                          <span className="template-preset-monogram">
+                            {template.name?.slice(0, 1) || "D"}
+                          </span>
+                          <span className="template-preset-art-names">THE WEDDING</span>
+                          <span className="template-preset-art-heart">&</span>
+                        </span>
+                        <span className="template-preset-meta">
+                          <strong>{template.name}</strong>
+                          <small>{template.category || template.style || "Custom theme"}</small>
+                        </span>
+                        {isSelected && <span className="template-preset-check">✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               <label>
                 Nama Tamu Default
