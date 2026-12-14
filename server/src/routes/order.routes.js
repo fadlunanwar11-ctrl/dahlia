@@ -5,39 +5,47 @@ import { makeOrderNumber, makeSlug } from "../utils/slug.js";
 
 const router = Router();
 
+function paymentInstructions() {
+  return {
+    bankName: process.env.PAYMENT_BANK_NAME || "",
+    accountName: process.env.PAYMENT_ACCOUNT_NAME || "",
+    accountNumber: process.env.PAYMENT_ACCOUNT_NUMBER || "",
+    qrisImageUrl: process.env.PAYMENT_QRIS_IMAGE_URL || "",
+    available: Boolean(
+      (process.env.PAYMENT_BANK_NAME && process.env.PAYMENT_ACCOUNT_NAME && process.env.PAYMENT_ACCOUNT_NUMBER)
+      || process.env.PAYMENT_QRIS_IMAGE_URL
+    ),
+  };
+}
+
+router.get("/payment-instructions", (_req, res) => res.json({ instructions: paymentInstructions() }));
+
 router.post("/", authenticate, async (req, res, next) => {
   try {
     const { templateSlug, customerName, email, whatsapp, groomName, brideName, eventDate, eventTime, venue, address } = req.body;
     const required = [templateSlug, customerName, email, whatsapp, groomName, brideName, eventDate, eventTime, venue, address];
-    if (required.some((value) => !String(value || "").trim())) {
-      return res.status(400).json({ message: "Lengkapi seluruh data pemesanan." });
-    }
+    if (required.some((value) => !String(value || "").trim())) return res.status(400).json({ message: "Lengkapi seluruh data pemesanan." });
     const template = await prisma.template.findFirst({ where: { slug: templateSlug, status: "PUBLISHED" } });
     if (!template) return res.status(404).json({ message: "Template tidak tersedia." });
-    const date = new Date(`${eventDate}T00:00:00.000Z`);
+    const date = new Date(eventDate + "T00:00:00.000Z");
     if (Number.isNaN(date.getTime())) return res.status(400).json({ message: "Tanggal acara tidak valid." });
-
     const order = await prisma.order.create({
       data: {
         orderNumber: makeOrderNumber(), userId: req.user.id, templateId: template.id,
         customerName: customerName.trim(), email: email.trim().toLowerCase(), whatsapp: whatsapp.trim(),
         groomName: groomName.trim(), brideName: brideName.trim(), eventDate: date,
         eventTime, venue: venue.trim(), address: address.trim(), total: template.price,
-        invitation: {
-          create: {
-            slug: makeSlug(`${groomName}-${brideName}-${Date.now()}`),
-            userId: req.user.id,
-            templateId: template.id,
-            data: {
-              templateSlug: template.slug,
-              couple: { groomName, brideName },
-              event: { date: eventDate, time: eventTime, venue, address, mapsUrl: "" },
-              cover: { guestName: "", musicUrl: "", imageData: "" },
-              parents: {}, loveStory: [], gallery: [],
-              gift: {}, design: template.design,
-            },
+        invitation: { create: {
+          slug: makeSlug(groomName + "-" + brideName + "-" + Date.now()),
+          userId: req.user.id, templateId: template.id,
+          data: {
+            templateSlug: template.slug,
+            couple: { groomName, brideName },
+            event: { date: eventDate, time: eventTime, venue, address, mapsUrl: "" },
+            cover: { guestName: "", musicUrl: "", imageData: "" },
+            parents: {}, loveStory: [], gallery: [], gift: {}, design: template.design,
           },
-        },
+        } },
       },
       include: { template: true, invitation: true },
     });
@@ -58,10 +66,65 @@ router.get("/mine", authenticate, async (req, res, next) => {
 router.get("/", authenticate, requireAdmin, async (req, res, next) => {
   try {
     const orders = await prisma.order.findMany({
-      include: { user: { select: { id: true, name: true, email: true } }, template: true },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        template: true,
+        invitation: { select: { id: true, slug: true, published: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
     res.json({ orders });
+  } catch (error) { next(error); }
+});
+
+router.get("/:id", authenticate, async (req, res, next) => {
+  try {
+    const where = req.user.role === "ADMIN" ? { id: req.params.id } : { id: req.params.id, userId: req.user.id };
+    const order = await prisma.order.findFirst({ where, include: { template: true, invitation: true } });
+    if (!order) return res.status(404).json({ message: "Pesanan tidak ditemukan." });
+    res.json({ order });
+  } catch (error) { next(error); }
+});
+
+router.post("/:id/payment-submission", authenticate, async (req, res, next) => {
+  try {
+    const reference = String(req.body.reference || "").trim();
+    const note = String(req.body.note || "").trim();
+    if (!reference || reference.length > 120) return res.status(400).json({ message: "Masukkan nomor referensi atau nama pengirim (maksimal 120 karakter)." });
+    if (note.length > 500) return res.status(400).json({ message: "Catatan maksimal 500 karakter." });
+    const order = await prisma.order.findFirst({ where: { id: req.params.id, userId: req.user.id } });
+    if (!order) return res.status(404).json({ message: "Pesanan tidak ditemukan." });
+    if (order.paymentStatus === "PAID") return res.status(409).json({ message: "Pembayaran sudah diverifikasi." });
+    if (order.status === "CANCELLED") return res.status(409).json({ message: "Pesanan sudah dibatalkan." });
+    if (!paymentInstructions().available) return res.status(503).json({ message: "Metode pembayaran belum dikonfigurasi admin." });
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: { paymentStatus: "SUBMITTED", paymentReference: reference, paymentNote: note || null, adminPaymentNote: null, paymentSubmittedAt: new Date() },
+      include: { template: true, invitation: true },
+    });
+    res.json({ order: updated, message: "Konfirmasi pembayaran terkirim dan menunggu verifikasi admin." });
+  } catch (error) { next(error); }
+});
+
+router.patch("/:id/payment-status", authenticate, requireAdmin, async (req, res, next) => {
+  try {
+    const status = req.body.status;
+    const adminNote = String(req.body.adminNote || "").trim();
+    if (!["PAID", "REJECTED"].includes(status)) return res.status(400).json({ message: "Status pembayaran hanya boleh PAID atau REJECTED." });
+    if (adminNote.length > 500) return res.status(400).json({ message: "Catatan admin maksimal 500 karakter." });
+    const existing = await prisma.order.findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ message: "Pesanan tidak ditemukan." });
+    if (existing.paymentStatus !== "SUBMITTED") return res.status(409).json({ message: "Belum ada konfirmasi pembayaran yang menunggu verifikasi." });
+    const order = await prisma.order.update({
+      where: { id: existing.id },
+      data: {
+        paymentStatus: status, paidAt: status === "PAID" ? new Date() : null,
+        adminPaymentNote: adminNote || null,
+        ...(status === "PAID" ? { status: "CONFIRMED" } : {}),
+      },
+      include: { template: true, invitation: true },
+    });
+    res.json({ order });
   } catch (error) { next(error); }
 });
 
