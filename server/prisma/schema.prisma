@@ -102,6 +102,7 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([status])
+  @@index([paymentStatus])
 }
 
 model Invitation {
