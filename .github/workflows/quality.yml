@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/admin-template-manager
+      - feature/backend-fullstack
   pull_request:
     branches:
       - main

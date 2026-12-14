@@ -33,7 +33,7 @@ function Navbar() {
           Home
         </Link>
 
-        <Link to="/catalog" onClick={() => setIsOpen(false)}>
+        <Link to="/design" onClick={() => setIsOpen(false)}>
           Templates
         </Link>
         <Link to="/#about" onClick={() => setIsOpen(false)}>

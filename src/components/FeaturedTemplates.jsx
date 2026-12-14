@@ -37,7 +37,7 @@ function FeaturedTemplates() {
               </div>
 
               <Link
-                to={`/catalog/${template.slug}`}
+                to={`/design/${template.slug}`}
                 className="template-arrow"
                 aria-label={`Lihat ${template.name}`}
               >
@@ -49,7 +49,7 @@ function FeaturedTemplates() {
       </div>
 
       <div className="templates-action">
-        <Link to="/catalog" className="outline-button">
+        <Link to="/design" className="outline-button">
           Explore All Templates
           <ArrowUpRight size={16} />
         </Link>

@@ -2,6 +2,8 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Check } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../lib/api";
 import templates from "../data/templates";
 
 
@@ -24,8 +26,15 @@ function getPublishedTemplates() {
 
 function TemplateDetail() {
   const { slug } = useParams();
+  const [template, setTemplate] = useState(() => getPublishedTemplates().find((item) => item.slug === slug) || null);
 
-  const template = getPublishedTemplates().find((item) => item.slug === slug);
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/templates/${encodeURIComponent(slug)}`, { auth: false })
+      .then(({ template: remote }) => { if (active) setTemplate(remote); })
+      .catch(() => { if (active) setTemplate(null); });
+    return () => { active = false; };
+  }, [slug]);
 
   if (!template) {
     return (
@@ -34,7 +43,7 @@ function TemplateDetail() {
         <main className="mx-auto min-h-[50vh] max-w-xl px-6 py-20 text-center">
           <h1>Template Not Found</h1>
           <p>Maaf, template yang kamu cari tidak tersedia.</p>
-          <Link to="/catalog">Back to Catalog</Link>
+          <Link to="/design">Back to Catalog</Link>
         </main>
         <Footer />
       </>
@@ -46,7 +55,7 @@ function TemplateDetail() {
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-6 py-12 md:px-12">
-        <Link to="/catalog" className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-dahlia-muted">
+        <Link to="/design" className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-dahlia-muted">
           <ArrowLeft size={17} />
           Back to Collection
         </Link>

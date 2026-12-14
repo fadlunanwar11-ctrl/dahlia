@@ -16,7 +16,7 @@ function Home() {
             <span className="mb-5 inline-block text-xs font-bold tracking-[0.34em] text-dahlia-rose">DIGITAL INVITATION</span>
             <h1 className="text-5xl leading-[1.05] md:text-7xl">Undangan Digital<br />buat undangan <span className="italic text-dahlia-rose">website</span>-mu</h1>
             <p className="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-dahlia-muted">Promo Terbatas</p>
-            <Link to="/catalog" className="mt-5 inline-flex rounded-full bg-dahlia-rose px-7 py-3.5 text-sm font-bold text-white shadow-[0_12px_30px_rgba(167,109,114,.22)] transition hover:-translate-y-0.5 hover:bg-dahlia-rose-dark">
+            <Link to="/design" className="mt-5 inline-flex rounded-full bg-dahlia-rose px-7 py-3.5 text-sm font-bold text-white shadow-[0_12px_30px_rgba(167,109,114,.22)] transition hover:-translate-y-0.5 hover:bg-dahlia-rose-dark">
               Lihat Katalog
             </Link>
 
