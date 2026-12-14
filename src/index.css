@@ -387,3 +387,57 @@
   }
 }
 
+
+
+/* Dahlia Studio workspace */
+.studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 8px;
+  border: 1px solid rgba(167,109,114,.14);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(77,55,52,.04);
+}
+.studio-tabs button {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #766765;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.studio-tabs button span { color: #a76d72; font-size: 18px; }
+.studio-tabs button:hover { background: #fff8f6; }
+.studio-tabs button.active {
+  border-color: rgba(167,109,114,.22);
+  background: #f8eeeb;
+  color: #925b61;
+  box-shadow: 0 4px 12px rgba(77,55,52,.05);
+}
+.editor-section[hidden] { display: none !important; }
+.editor-layout { grid-template-columns: minmax(0, 1fr) minmax(360px, 520px); align-items: start; }
+.editor-form { min-width: 0; }
+.editor-preview { top: 20px; }
+.editor-heading { margin-bottom: 28px; }
+.editor-heading h1 { letter-spacing: -.035em; }
+.editor-heading p { max-width: 620px; margin-left: auto; margin-right: auto; }
+.editor-section { border-radius: 22px; padding: 24px; }
+.editor-section h2 { color: #473b39; font-size: 21px; letter-spacing: -.02em; }
+.editor-save-button { min-height: 48px; box-shadow: 0 8px 18px rgba(167,109,114,.2); }
+@media (max-width: 1279px) {
+  .editor-layout { grid-template-columns: minmax(0, 1fr); }
+  .editor-preview { position: static; }
+}
+@media (max-width: 560px) {
+  .studio-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 6px; }
+  .studio-tabs button { min-height: 46px; font-size: 12px; }
+  .editor-section { padding: 18px; }
+}
