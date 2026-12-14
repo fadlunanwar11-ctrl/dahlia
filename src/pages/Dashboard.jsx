@@ -46,7 +46,21 @@ function Dashboard() {
         if (!active || !remote.length) return;
         const current = remote[0];
         const normalized = { ...current.data, id: current.id, invitationId: current.id, slug: current.slug, published: current.published, templateSlug: current.template?.slug || current.data?.templateSlug };
-        localStorage.setItem("dahlia-invitation", JSON.stringify(normalized));
+        // Keep browser cache small: uploaded images remain in PostgreSQL/API data.
+        const cachedInvitation = {
+          ...normalized,
+          cover: { ...normalized.cover, imageData: "" },
+          gift: { ...normalized.gift, qrisImage: "" },
+          gallery: (normalized.gallery || []).map((image) => ({
+            ...image,
+            imageData: "",
+          })),
+        };
+        try {
+          localStorage.setItem("dahlia-invitation", JSON.stringify(cachedInvitation));
+        } catch (error) {
+          console.warn("Cache dashboard dilewati; data utama tetap tersedia di server.", error);
+        }
         setInvitation(normalized);
       })
       .catch(() => {});
