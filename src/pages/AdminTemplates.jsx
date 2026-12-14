@@ -7,7 +7,6 @@ import templates from "../data/templates";
 import InvitationPageContent from "../components/InvitationPageContent";
 import { apiRequest } from "../lib/api";
 
-const STORAGE_KEY = "dahlia-admin-templates";
 const PREVIEW_STORAGE_PREFIX = "dahlia-template-preview:";
 const MEDIA_STORAGE_KEY = "dahlia-media-library";
 const MAX_ASSET_SIZE = 700 * 1024;

@@ -19,6 +19,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/design" element={<Catalog />} />
+        <Route path="/design/:slug" element={<TemplateDetail />} />
         <Route path="/catalog" element={<Catalog />} />
         <Route path="/catalog/:slug" element={<TemplateDetail />} />
         <Route path="/order/:slug" element={<Order />} />

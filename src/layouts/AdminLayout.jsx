@@ -36,7 +36,7 @@ function AdminLayout() {
         </nav>
 
         <div className="mt-8 border-t border-white/10 pt-5">
-          <Link to="/catalog" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/65 transition-colors hover:bg-white/10 hover:text-white">
+          <Link to="/design" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/65 transition-colors hover:bg-white/10 hover:text-white">
             <ExternalLink size={17} />
             Lihat katalog publik
           </Link>

@@ -85,7 +85,7 @@ function Order() {
         <Navbar />
         <main className="order-error">
           <h1>Template Not Found</h1>
-          <Link to="/catalog">Back to Catalog</Link>
+          <Link to="/design">Back to Catalog</Link>
         </main>
         <Footer />
       </>
@@ -97,7 +97,7 @@ function Order() {
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-6 py-12 md:px-12">
-        <Link to={`/catalog/${slug}`} className="mb-8 inline-flex items-center gap-2 text-sm text-dahlia-muted">
+        <Link to={`/design/${slug}`} className="mb-8 inline-flex items-center gap-2 text-sm text-dahlia-muted">
           <ArrowLeft size={17} />
           Back to Template
         </Link>
