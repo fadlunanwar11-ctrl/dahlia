@@ -50,8 +50,14 @@ router.patch("/:id", authenticate, async (req, res, next) => {
 router.patch("/:id/publish", authenticate, async (req, res, next) => {
   try {
     if (typeof req.body.published !== "boolean") return res.status(400).json({ message: "Nilai published harus boolean." });
-    const existing = await prisma.invitation.findFirst({ where: { id: req.params.id, userId: req.user.id } });
+    const existing = await prisma.invitation.findFirst({
+      where: { id: req.params.id, userId: req.user.id },
+      include: { order: { select: { paymentStatus: true } } },
+    });
     if (!existing) return res.status(404).json({ message: "Undangan tidak ditemukan." });
+    if (req.body.published && existing.order && existing.order.paymentStatus !== "PAID") {
+      return res.status(403).json({ message: "Undangan hanya dapat diterbitkan setelah pembayaran diverifikasi admin." });
+    }
     const invitation = await prisma.invitation.update({
       where: { id: existing.id }, data: { published: req.body.published },
     });
