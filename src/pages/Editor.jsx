@@ -156,6 +156,7 @@ function Editor() {
   }, [invitation.invitationId]);
 
   const [saved, setSaved] = useState(false);
+  const [activePanel, setActivePanel] = useState("theme");
   const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
@@ -340,16 +341,35 @@ function Editor() {
     <DashboardLayout title="Editor Undangan">
       <main className="bg-dahlia-cream p-4 md:p-8">
         <div className="editor-heading">
-          <span>DAHLIA INVITATION STUDIO</span>
-          <h1>Personalize Your Invitation</h1>
-          <p>
-            Lengkapi informasi pernikahanmu dan lihat hasilnya secara langsung.
-          </p>
+          <span>DAHLIA STUDIO</span>
+          <h1>Rancang undanganmu</h1>
+          <p>Atur tema, isi undangan, dan lihat hasilnya secara langsung.</p>
         </div>
 
         <div className="editor-layout">
           <section className="editor-form">
-            <div className="editor-section">
+            <nav className="studio-tabs" aria-label="Bagian editor undangan">
+              {[
+                { id: "theme", label: "Tema", icon: "✦" },
+                { id: "couple", label: "Mempelai", icon: "♡" },
+                { id: "event", label: "Acara", icon: "⌖" },
+                { id: "media", label: "Galeri", icon: "▧" },
+                { id: "story", label: "Cerita", icon: "⌁" },
+                { id: "gift", label: "Hadiah", icon: "♧" },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={activePanel === item.id ? "active" : ""}
+                  aria-pressed={activePanel === item.id}
+                  onClick={() => setActivePanel(item.id)}
+                >
+                  <span aria-hidden="true">{item.icon}</span>
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+            <div className="editor-section" data-studio-panel="couple" hidden={activePanel !== "couple"}>
               <h2>01. Couple Information</h2>
 
               <label>
@@ -375,7 +395,7 @@ function Editor() {
               </label>
             </div>
 
-            <div className="editor-section">
+            <div className="editor-section" data-studio-panel="event" hidden={activePanel !== "event"}>
               <h2>02. Event Details</h2>
 
               <label>
@@ -436,7 +456,7 @@ function Editor() {
               </label>
             </div>
 
-            <div className="editor-section">
+            <div className="editor-section" data-studio-panel="theme" hidden={activePanel !== "theme"}>
               <h2>03. Cover Settings</h2>
 
               <label>
@@ -501,7 +521,7 @@ function Editor() {
               </label>
             </div>
 
-            <div className="editor-section">
+            <div className="editor-section" data-studio-panel="theme" hidden={activePanel !== "theme"}>
               <h2>04. Design Customization</h2>
               <p>Sesuaikan tampilan undangan dengan selera kamu.</p>
 
@@ -567,7 +587,7 @@ function Editor() {
               </label>
             </div>
 
-            <div className="editor-section">
+            <div className="editor-section" data-studio-panel="gift" hidden={activePanel !== "gift"}>
               <h2>04. Digital Gift</h2>
 
               <label>
@@ -623,7 +643,7 @@ function Editor() {
               )}
             </div>
 
-            <div className="editor-section">
+            <div className="editor-section" data-studio-panel="media" hidden={activePanel !== "media"}>
               <h2>Galeri Foto</h2>
               <p>{invitation.gallery.length}/12 foto</p>
               <label>
@@ -677,7 +697,7 @@ function Editor() {
                 ))}
               </div>
             </div>
-            <div className="editor-section">
+            <div className="editor-section" data-studio-panel="couple" hidden={activePanel !== "couple"}>
               <h2>05. Parents Information</h2>
 
               <label>
@@ -724,7 +744,7 @@ function Editor() {
                 />
               </label>
             </div>
-            <div className="editor-section">
+            <div className="editor-section" data-studio-panel="story" hidden={activePanel !== "story"}>
               <div className="story-heading">
                 <div>
                   <h2>06. Love Story</h2>
