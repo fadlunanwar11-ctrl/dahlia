@@ -1,5 +1,6 @@
 name: RepoKeeper Implementation Agent
 on:
+  workflow_dispatch:
   issue_comment:
     types: [created]
   issues:
@@ -9,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     if: |
       (
+        github.event_name == 'workflow_dispatch'
+      ) || (
         github.event_name == 'issue_comment' &&
         !github.event.issue.pull_request &&
         contains(github.event.comment.body, '@repokeeper go') &&
@@ -17,8 +20,7 @@ jobs:
           github.event.comment.author_association == 'MEMBER' ||
           github.event.comment.author_association == 'COLLABORATOR'
         )
-      ) ||
-      (
+      ) || (
         github.event_name == 'issues' &&
         github.event.label.name == 'agent-todo'
       )
@@ -41,6 +43,6 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           REPOKEEPER_GITHUB_TOKEN: ${{ secrets.REPOKEEPER_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || 3 }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api.deepseek.com' }}
         run: repokeeper agent --repo "$GITHUB_REPOSITORY" --issue "$ISSUE_NUMBER"
