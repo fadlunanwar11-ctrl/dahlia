@@ -441,3 +441,67 @@
   .studio-tabs button { min-height: 46px; font-size: 12px; }
   .editor-section { padding: 18px; }
 }
+
+/* Visual theme presets in Dahlia Studio */
+.studio-field { display: grid; gap: 12px; }
+.studio-field-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.studio-field-heading span { color: #9a8582; font-size: 12px; font-weight: 500; }
+.template-preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.template-preset-card {
+  position: relative;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid rgba(167,109,114,.15);
+  border-radius: 16px;
+  background: #fff;
+  text-align: left;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.template-preset-card:hover { transform: translateY(-2px); border-color: rgba(167,109,114,.45); }
+.template-preset-card.active {
+  border: 2px solid #a76d72;
+  padding: 7px;
+  background: #fffaf8;
+  box-shadow: 0 8px 20px rgba(167,109,114,.12);
+}
+.template-preset-art {
+  display: flex;
+  min-height: 145px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  overflow: hidden;
+  border: 1px solid #c5a77d;
+  border-radius: 48px 48px 10px 10px;
+  color: #74575a;
+  background-image: radial-gradient(circle at 15% 18%, rgba(255,255,255,.8), transparent 28%), radial-gradient(circle at 85% 82%, rgba(198,160,139,.18), transparent 35%);
+}
+.template-preset-modern { border-radius: 10px; background-image: linear-gradient(145deg,rgba(255,255,255,.8),transparent); }
+.template-preset-classic { background-image: repeating-linear-gradient(45deg,transparent,transparent 8px,rgba(190,164,129,.08) 9px); }
+.template-preset-monogram { font-family: Georgia,serif; font-size: 42px; font-style: italic; }
+.template-preset-art-names { font-size: 8px; font-weight: 700; letter-spacing: .2em; }
+.template-preset-art-heart { color: #b58b70; font-family: Georgia,serif; font-size: 19px; }
+.template-preset-meta { display: grid; gap: 3px; min-width: 0; }
+.template-preset-meta strong { overflow: hidden; color: #514240; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.template-preset-meta small { overflow: hidden; color: #9a8582; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.template-preset-check {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #a76d72;
+  color: white;
+  font-size: 12px;
+  box-shadow: 0 2px 8px rgba(77,55,52,.2);
+}
+@media (max-width: 560px) {
+  .template-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .template-preset-art { min-height: 120px; }
+}
