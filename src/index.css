@@ -505,3 +505,159 @@
   .template-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .template-preset-art { min-height: 120px; }
 }
+
+
+/* Checkout refinement — Dahlia editorial order flow */
+.order-page {
+  min-height: calc(100vh - 80px);
+  padding-top: clamp(2.5rem, 5vw, 4.5rem);
+  padding-bottom: 5rem;
+}
+.order-heading { max-width: 760px; margin: 0 auto; }
+.order-heading > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #a76d72;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .28em;
+}
+.order-heading > span::before,
+.order-heading > span::after {
+  width: 28px;
+  height: 1px;
+  background: #c8a77f;
+  content: "";
+}
+.order-heading h1 {
+  margin-top: 14px;
+  color: #403331;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.order-heading p {
+  max-width: 570px;
+  margin: 14px auto 0;
+  color: #857773;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.order-layout { align-items: start; }
+.order-form {
+  display: grid;
+  gap: 30px;
+  border-color: #eee3de;
+  border-radius: 26px;
+  padding: clamp(22px, 3.2vw, 42px);
+  box-shadow: 0 18px 55px rgba(72, 49, 46, .045);
+}
+.order-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 18px;
+}
+.order-fields h2 {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 2px !important;
+  color: #493a37;
+  font-size: 19px !important;
+  font-weight: 500;
+}
+.order-fields h2::after {
+  height: 1px;
+  flex: 1;
+  background: #eee3de;
+  content: "";
+}
+.order-fields label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 9px;
+  color: #685956;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .015em;
+}
+.order-fields input,
+.order-fields textarea {
+  width: 100%;
+  min-height: 49px;
+  border: 1px solid #e9ded9;
+  border-radius: 12px;
+  background: #fffdfa;
+  padding: 12px 14px;
+  color: #403331;
+  font-size: 14px;
+  font-weight: 400;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.order-fields textarea { min-height: 96px; resize: vertical; }
+.order-fields input:focus,
+.order-fields textarea:focus {
+  border-color: #b77c81;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(167,109,114,.09);
+}
+.order-fields input::placeholder,
+.order-fields textarea::placeholder { color: #b4a6a1; }
+.order-fields .form-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.order-fields .form-row label { min-width: 0; }
+.order-fields .form-row + label { grid-column: 1 / 2; }
+.order-fields:nth-of-type(2) { border-top: 1px solid #eee3de; padding-top: 26px; }
+.order-submit {
+  min-height: 54px;
+  margin-top: 0;
+  border-radius: 13px;
+  background: #a76d72;
+  box-shadow: 0 10px 22px rgba(167,109,114,.18);
+  letter-spacing: .01em;
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.order-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #925b61;
+  box-shadow: 0 13px 25px rgba(167,109,114,.23);
+}
+.order-submit:disabled { cursor: wait; opacity: .7; }
+.order-summary {
+  position: sticky;
+  top: 104px;
+  border: 1px solid #eee3de;
+  border-radius: 25px;
+  background: #f8f2ed;
+  padding: 28px;
+  box-shadow: 0 18px 50px rgba(72,49,46,.04);
+}
+.order-summary > span { font-size: 10px; letter-spacing: .22em; }
+.order-summary h2 { margin-top: 22px; color: #493a37; font-size: 22px; font-weight: 500; }
+.order-summary p { margin-top: 5px; font-size: 13px; }
+.order-summary .summary-divider { margin: 23px 0 18px; background: #dfcbb7; }
+.order-summary .summary-price { color: #493a37; font-size: 14px; }
+.order-summary .summary-price strong { font-size: 18px; }
+.order-summary small { display: block; margin-top: 12px; font-size: 12px; }
+@media (max-width: 1023px) {
+  .order-summary { position: static; order: -1; }
+}
+@media (max-width: 640px) {
+  .order-page { padding: 2rem 1rem 3rem; }
+  .order-heading h1 { font-size: 2rem; }
+  .order-layout { gap: 18px; }
+  .order-form { gap: 24px; padding: 20px 16px; }
+  .order-fields { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .order-fields h2 { font-size: 17px !important; }
+  .order-fields .form-row { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .order-fields .form-row + label { grid-column: auto; }
+  .order-summary { padding: 22px; }
+}
