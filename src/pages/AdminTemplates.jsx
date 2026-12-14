@@ -37,12 +37,7 @@ function createInitialTemplates() {
 }
 
 function readTemplates() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(saved) ? saved : createInitialTemplates();
-  } catch {
-    return createInitialTemplates();
-  }
+  return createInitialTemplates();
 }
 
 const emptyTemplate = {
@@ -137,7 +132,7 @@ function AdminTemplates() {
           visualLayout: item.assets?.visualLayout || {},
         }));
         setItems(normalized);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+        
       })
       .catch((error) => {
         if (active) setNotice(error.message || "Gagal memuat template dari server.");
@@ -154,7 +149,7 @@ function AdminTemplates() {
 
   function persist(nextItems) {
     setItems(nextItems);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextItems));
+
   }
 
   function startCreate() {
