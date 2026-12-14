@@ -15,7 +15,14 @@ export default function AdminOrders() {
     catch (requestError) { setError(requestError.message); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { loadOrders(); }, [loadOrders]);
+  useEffect(() => {
+    let active = true;
+    apiRequest("/orders", { auth: true })
+      .then((result) => { if (active) setOrders(result.orders || []); })
+      .catch((requestError) => { if (active) setError(requestError.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   async function verify(order, status) {
     const prompt = status === "PAID"
