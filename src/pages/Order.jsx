@@ -14,6 +14,7 @@ function Order() {
   const [template, setTemplate] = useState(() => templates.find((item) => item.slug === slug) || null);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
     let active = true;
     apiRequest(`/templates/${encodeURIComponent(slug)}`, { auth: false })
       .then(({ template: remote }) => { if (active) setTemplate(remote); })
@@ -96,21 +97,21 @@ function Order() {
     <>
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-6 py-12 md:px-12">
+      <main className="order-page mx-auto max-w-6xl px-6 py-12 md:px-12">
         <Link to={`/design/${slug}`} className="mb-8 inline-flex items-center gap-2 text-sm text-dahlia-muted">
           <ArrowLeft size={17} />
           Kembali ke Template
         </Link>
 
-        <div className="text-center">
+        <div className="order-heading text-center">
           <span>PESAN UNDANGAN</span>
           <h1>Buat Pesanan Undangan</h1>
           <p>Isi data acara dan akun. Setelah pesanan dibuat, lanjutkan konfirmasi pembayaran.</p>
         </div>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_320px]">
-          <form className="rounded-3xl border border-dahlia-rose/10 bg-white p-6 md:p-8" onSubmit={handleSubmit}>
-            <section className="form-section">
+        <div className="order-layout mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <form className="order-form rounded-3xl border border-dahlia-rose/10 bg-white p-6 md:p-8" onSubmit={handleSubmit}>
+            <section className="form-section order-fields">
               <h2>01. Wedding Details</h2>
 
               <label>
@@ -179,7 +180,7 @@ function Order() {
               </label>
             </section>
 
-            <section className="form-section">
+            <section className="form-section order-fields">
               <h2>02. Customer Information</h2>
 
               <label>
