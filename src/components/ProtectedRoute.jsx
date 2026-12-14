@@ -4,17 +4,16 @@ import { apiRequest } from "../lib/api";
 
 function ProtectedRoute({ children, requireAdmin = false }) {
   const location = useLocation();
-  const [status, setStatus] = useState("checking");
+  const [status, setStatus] = useState(() =>
+    localStorage.getItem("dahlia-token") ? "checking" : "guest"
+  );
   const [account, setAccount] = useState(null);
 
   useEffect(() => {
     let active = true;
     const token = localStorage.getItem("dahlia-token");
 
-    if (!token) {
-      setStatus("guest");
-      return () => { active = false; };
-    }
+    if (!token) return () => { active = false; };
 
     apiRequest("/auth/me", { auth: true })
       .then(({ user }) => {
