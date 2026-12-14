@@ -135,7 +135,6 @@ function Editor() {
     }
   });
   useEffect(() => {
-    if (invitation.invitationId) return;
     let active = true;
     apiRequest("/invitations/mine", { auth: true })
       .then(({ invitations: remote = [] }) => {
@@ -149,23 +148,32 @@ function Editor() {
           published: current.published,
           templateSlug: current.template?.slug || current.data?.templateSlug,
         };
-        setInvitation((previous) => previous.invitationId ? previous : normalized);
+        setInvitation(normalized);
       })
       .catch(() => {});
     return () => { active = false; };
-  }, [invitation.invitationId]);
+  }, []);
 
   const [saved, setSaved] = useState(false);
   const [activePanel, setActivePanel] = useState("theme");
   const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
+    // Browser storage is only a lightweight cache. Image data stays in React state
+    // and is persisted to PostgreSQL when the customer clicks Save.
+    const cachedInvitation = {
+      ...invitation,
+      cover: { ...invitation.cover, imageData: "" },
+      gift: { ...invitation.gift, qrisImage: "" },
+      gallery: (invitation.gallery || []).map((image) => ({
+        ...image,
+        imageData: "",
+      })),
+    };
     try {
-      localStorage.setItem(invitationKey, JSON.stringify(invitation));
-      localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
+      localStorage.setItem(invitationKey, JSON.stringify(cachedInvitation));
     } catch (error) {
-      console.error("Undangan gagal disimpan otomatis.", error);
-      return;
+      console.warn("Cache undangan tidak dapat diperbarui.", error);
     }
     window.dispatchEvent(
       new CustomEvent("dahlia-invitation-updated", {
@@ -180,14 +188,6 @@ function Editor() {
   }, [invitation, invitationKey, account?.email]);
 
   async function saveInvitation() {
-    try {
-      localStorage.setItem(invitationKey, JSON.stringify(invitation));
-      localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
-    } catch {
-      setSaveError("Data terlalu besar untuk penyimpanan browser. Kurangi ukuran foto lalu coba lagi.");
-      return;
-    }
-
     if (!invitation.invitationId) {
       setSaveError("Undangan ini belum terhubung ke pesanan server. Buat pesanan melalui halaman katalog terlebih dahulu.");
       return;
@@ -200,6 +200,22 @@ function Editor() {
     } catch (error) {
       setSaveError(error.message || "Gagal menyimpan undangan ke server.");
       return;
+    }
+
+    // Save a lightweight cache only after the database accepted the full payload.
+    const cachedInvitation = {
+      ...invitation,
+      cover: { ...invitation.cover, imageData: "" },
+      gift: { ...invitation.gift, qrisImage: "" },
+      gallery: (invitation.gallery || []).map((image) => ({
+        ...image,
+        imageData: "",
+      })),
+    };
+    try {
+      localStorage.setItem(invitationKey, JSON.stringify(cachedInvitation));
+    } catch (error) {
+      console.warn("Cache browser dilewati; data utama sudah tersimpan di server.", error);
     }
 
     if ("BroadcastChannel" in window) {
