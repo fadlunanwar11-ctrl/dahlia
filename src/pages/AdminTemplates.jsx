@@ -11,7 +11,7 @@ const MAX_ASSET_SIZE = 700 * 1024;
 const defaultDesign = {
   primaryColor: "#B77C81",
   backgroundColor: "#FFFDFC",
-  textColor: "#332c2b",
+  textColor: "#493A37",
   headingFont: "Playfair Display",
   bodyFont: "DM Sans",
   frameColor: "#b89b68",

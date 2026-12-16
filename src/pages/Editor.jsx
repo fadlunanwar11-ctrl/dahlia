@@ -34,7 +34,12 @@ function readCachedInvitationContext() {
 function createEmptyInvitation() {
   return {
     couple: { groomName: "", brideName: "" },
-    event: { date: "", time: "", venue: "", address: "", mapsUrl: "" },
+    event: {
+      date: "", time: "", venue: "", address: "", mapsUrl: "",
+      akad: { date: "", time: "", venue: "", address: "", mapsUrl: "" },
+      resepsi: { date: "", time: "", venue: "", address: "", mapsUrl: "" },
+    },
+    openingQuote: "",
     cover: { guestName: "", musicUrl: "", imageData: "" },
     parents: { groomFather: "", groomMother: "", brideFather: "", brideMother: "" },
     loveStory: [],
@@ -102,7 +107,12 @@ function Editor() {
           slug: current.slug,
           published: current.published,
           couple: { ...defaults.couple, ...data.couple },
-          event: { ...defaults.event, ...data.event },
+          event: {
+            ...defaults.event,
+            ...data.event,
+            akad: { ...defaults.event.akad, ...data.event?.akad },
+            resepsi: { ...defaults.event.resepsi, ...data.event?.resepsi },
+          },
           cover: { ...defaults.cover, ...data.cover },
           parents: { ...defaults.parents, ...data.parents },
           gift: { ...defaults.gift, ...data.gift },
@@ -241,6 +251,19 @@ function Editor() {
     }));
   }
 
+  function handleEventDetailChange(eventName, field, value) {
+    setInvitation((previous) => ({
+      ...previous,
+      event: {
+        ...previous.event,
+        [eventName]: {
+          ...previous.event[eventName],
+          [field]: value,
+        },
+      },
+    }));
+  }
+
   function handleStoryChange(id, field, value) {
     setInvitation((previous) => ({
       ...previous,
@@ -360,6 +383,16 @@ function Editor() {
                   placeholder="Nama mempelai wanita"
                 />
               </label>
+
+              <label>
+                Ayat atau kutipan pembuka (opsional)
+                <textarea
+                  value={invitation.openingQuote || ""}
+                  onChange={(e) => setInvitation((previous) => ({ ...previous, openingQuote: e.target.value }))}
+                  placeholder="Tulis kutipan pembuka untuk undangan"
+                  rows={3}
+                />
+              </label>
             </div>
 
             <div className="editor-section" data-studio-panel="event" hidden={activePanel !== "event"}>
@@ -421,6 +454,40 @@ function Editor() {
                   placeholder="https://maps.google.com/..."
                 />
               </label>
+
+              {[
+                { key: "akad", label: "Detail Akad Nikah" },
+                { key: "resepsi", label: "Detail Resepsi" },
+              ].map(({ key, label }) => (
+                <fieldset key={key} className="studio-event-details">
+                  <legend>{label}</legend>
+                  {[
+                    { field: "date", label: "Tanggal", type: "date" },
+                    { field: "time", label: "Waktu", type: "time" },
+                    { field: "venue", label: "Nama tempat", type: "text" },
+                    { field: "address", label: "Alamat", type: "textarea" },
+                    { field: "mapsUrl", label: "Tautan Google Maps", type: "url" },
+                  ].map(({ field, label: fieldLabel, type }) => (
+                    <label key={field}>
+                      {fieldLabel}
+                      {type === "textarea" ? (
+                        <textarea
+                          rows={2}
+                          value={event[key]?.[field] || ""}
+                          onChange={(e) => handleEventDetailChange(key, field, e.target.value)}
+                        />
+                      ) : (
+                        <input
+                          type={type}
+                          value={event[key]?.[field] || ""}
+                          onChange={(e) => handleEventDetailChange(key, field, e.target.value)}
+                          placeholder={field === "mapsUrl" ? "https://maps.google.com/..." : undefined}
+                        />
+                      )}
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
             </div>
 
             <div className="editor-section" data-studio-panel="theme" hidden={activePanel !== "theme"}>

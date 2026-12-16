@@ -24,6 +24,7 @@ function PublicInvitation() {
     }
   });
   const [wishes, setWishes] = useState([]);
+  const [attendingGuestCount, setAttendingGuestCount] = useState(0);
   const [name, setName] = useState(guestName);
   const [attendance, setAttendance] = useState("Ya, hadir");
   const [guestCount, setGuestCount] = useState(1);
@@ -32,7 +33,12 @@ function PublicInvitation() {
   useEffect(() => {
     if (!("BroadcastChannel" in window)) return;
     const channel = new BroadcastChannel("dahlia-rsvp");
-    channel.onmessage = ({ data }) => setWishes((previous) => [data, ...previous]);
+    channel.onmessage = ({ data }) => {
+      setWishes((previous) => [data, ...previous]);
+      if (data?.attendance === "ATTENDING" || data?.attendance === "Ya, hadir") {
+        setAttendingGuestCount((previous) => previous + (Number(data.guestCount) || 1));
+      }
+    };
     return () => channel.close();
   }, []);
 
@@ -40,18 +46,21 @@ function PublicInvitation() {
 
   useEffect(() => {
     let active = true;
+    if (previewMode) return () => { active = false; };
     apiRequest(`/rsvp/${encodeURIComponent(slug)}`, { auth: false })
-      .then(({ rsvps = [] }) => {
+      .then(({ rsvps = [], summary = [] }) => {
         if (!active) return;
         setWishes(rsvps.map((item) => ({
           ...item,
           attendance: item.attendance === "ATTENDING" ? "Ya, hadir"
             : item.attendance === "NOT_ATTENDING" ? "Maaf, belum bisa hadir" : "Masih belum yakin",
         })));
+        const attendingSummary = summary.find((item) => item.attendance === "ATTENDING");
+        setAttendingGuestCount(attendingSummary?._sum?.guestCount || 0);
       })
       .catch(() => { if (active) setWishes([]); });
     return () => { active = false; };
-  }, [slug]);
+  }, [slug, previewMode]);
 
   useEffect(() => {
     let active = true;
@@ -122,6 +131,7 @@ function PublicInvitation() {
 
   async function submitWish(event) {
     event.preventDefault();
+    if (previewMode) return;
     if (!name.trim() || !message.trim()) return;
     try {
       const result = await apiRequest(`/rsvp/${encodeURIComponent(slug)}`, {
@@ -141,6 +151,9 @@ function PublicInvitation() {
           : result.rsvp.attendance === "NOT_ATTENDING" ? "Maaf, belum bisa hadir" : "Masih belum yakin",
       };
       setWishes((previous) => [saved, ...previous]);
+      if (saved.attendance === "Ya, hadir") {
+        setAttendingGuestCount((previous) => previous + (Number(saved.guestCount) || 1));
+      }
       setMessage("");
       setAudioError("");
     } catch (error) {
@@ -202,56 +215,62 @@ function PublicInvitation() {
           invitation={invitation}
           guestName={guestName}
           templateOverride={invitation.template}
+          beforeClosing={
+            <>
+              <section className="public-section public-rsvp">
+                <div className="public-section-heading">
+                  <span className="public-label">RSVP & UCAPAN</span>
+                  <h2>Konfirmasi Kehadiran</h2>
+                </div>
+                {previewMode && <p className="invitation-preview-note">Mode preview — RSVP tidak dikirim atau disimpan.</p>}
+                <form onSubmit={submitWish}>
+                  <label>Nama
+                    <input disabled={previewMode} value={name} onChange={(event) => setName(event.target.value)} placeholder="Nama Anda" />
+                  </label>
+                  <label>Konfirmasi
+                    <select disabled={previewMode} value={attendance} onChange={(event) => setAttendance(event.target.value)}>
+                      <option>Ya, hadir</option>
+                      <option>Maaf, belum bisa hadir</option>
+                      <option>Masih belum yakin</option>
+                    </select>
+                  </label>
+                  {attendance === "Ya, hadir" && (
+                    <label>Jumlah yang hadir
+                      <input disabled={previewMode} type="number" min="1" max="10" value={guestCount} onChange={(event) => setGuestCount(event.target.value)} />
+                    </label>
+                  )}
+                  <label>Ucapan & Doa
+                    <textarea disabled={previewMode} value={message} onChange={(event) => setMessage(event.target.value)} rows={4} placeholder="Tulis ucapan dan doa terbaik..." />
+                  </label>
+                  <button type="submit" disabled={previewMode}><Send size={17} /> Kirim Ucapan</button>
+                </form>
+              </section>
+
+              <section className="public-wishes">
+                <h2 className="public-wishes-heading">Ucapan & Doa</h2>
+                <div className="public-rsvp-summary">
+                  <strong>{previewMode ? 0 : attendingGuestCount}</strong>
+                  <span>orang mengonfirmasi hadir</span>
+                </div>
+                {!previewMode && audioError && <p role="status">{audioError}</p>}
+                {!previewMode && wishes.length === 0 && <p className="public-wishes-empty">Belum ada ucapan. Jadilah yang pertama mengirimkan doa.</p>}
+                {!previewMode && wishes.map((wish) => (
+                  <article key={wish.id}>
+                    <div>
+                      <strong>{wish.name}</strong>
+                      <span>
+                        {wish.attendance === "Ya, hadir" && <Check size={12} />}
+                        {wish.attendance} {wish.guestCount > 0 ? `· ${wish.guestCount} orang` : ""}
+                      </span>
+                    </div>
+                    <p>{wish.message}</p>
+                  </article>
+                ))}
+              </section>
+            </>
+          }
         />
       </div>
-
-      <section className="public-section public-rsvp">
-        <div className="public-section-heading">
-          <span className="public-label">RSVP & UCAPAN</span>
-          <h2>Konfirmasi Kehadiran</h2>
-        </div>
-        <form onSubmit={submitWish}>
-          <label>Nama
-            <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nama Anda" />
-          </label>
-          <label>Konfirmasi
-            <select value={attendance} onChange={(event) => setAttendance(event.target.value)}>
-              <option>Ya, hadir</option>
-              <option>Maaf, belum bisa hadir</option>
-              <option>Masih belum yakin</option>
-            </select>
-          </label>
-          {attendance === "Ya, hadir" && (
-            <label>Jumlah yang hadir
-              <input type="number" min="1" max="10" value={guestCount} onChange={(event) => setGuestCount(event.target.value)} />
-            </label>
-          )}
-          <label>Ucapan & Doa
-            <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={4} placeholder="Tulis ucapan dan doa terbaik..." />
-          </label>
-          <button type="submit"><Send size={17} /> Kirim Ucapan</button>
-        </form>
-      </section>
-
-      <section className="public-wishes">
-        <div className="public-rsvp-summary">
-          <strong>{wishes.filter((wish) => wish.attendance === "Ya, hadir").reduce((total, wish) => total + (wish.guestCount || 1), 0)}</strong>
-          <span>orang mengonfirmasi hadir</span>
-        </div>
-        {audioError && <p role="status">{audioError}</p>}
-        {wishes.map((wish) => (
-          <article key={wish.id}>
-            <div>
-              <strong>{wish.name}</strong>
-              <span>
-                {wish.attendance === "Ya, hadir" && <Check size={12} />}
-                {wish.attendance} {wish.guestCount > 0 ? `· ${wish.guestCount} orang` : ""}
-              </span>
-            </div>
-            <p>{wish.message}</p>
-          </article>
-        ))}
-      </section>
     </main>
   );
 }

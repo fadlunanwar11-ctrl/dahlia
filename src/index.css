@@ -465,18 +465,27 @@
   .public-rsvp form { @apply mt-8 grid gap-4 rounded-3xl bg-dahlia-cream p-6; }
   .public-rsvp form label { @apply flex flex-col gap-2 text-sm font-semibold; }
   .public-rsvp form button { @apply flex items-center justify-center gap-2 rounded-xl bg-dahlia-rose px-5 py-3 font-bold text-white; }
+  .public-rsvp form button:disabled { cursor: not-allowed; opacity: .6; }
   .public-wishes { @apply mx-auto max-w-3xl space-y-3 px-6 pb-16; }
   .public-rsvp-summary { @apply rounded-2xl bg-dahlia-cream p-5 text-center; }
   .public-wishes article { @apply rounded-2xl border border-dahlia-rose/10 p-5; }
+  .public-wishes-empty {
+    border: 1px solid var(--dahlia-line);
+    border-radius: 16px;
+    padding: 18px;
+    color: var(--dahlia-muted);
+    font-size: 13px;
+    text-align: center;
+  }
 
   .invitation-page-content { @apply min-h-screen text-[var(--inv-text)] bg-[var(--inv-background)]; font-family: var(--inv-body-font); }
   .invitation-cover { @apply relative grid min-h-[820px] place-items-center bg-dahlia-cream px-4 py-10; }
   .invitation-cover-frame { @apply relative min-h-[740px] w-full max-w-[520px] overflow-hidden rounded-[28px] border border-dahlia-gold/30 bg-white/90 px-8 py-16 text-center shadow-[0_24px_70px_rgba(77,55,52,.14)]; }
   .invitation-floral { @apply pointer-events-none absolute z-10 w-52 opacity-90; }
-  .top-left { @apply -left-16 -top-16 rotate-90; }
-  .top-right { @apply -right-16 -top-16 -rotate-90; }
-  .bottom-left { @apply -bottom-16 -left-16 -rotate-90; }
-  .bottom-right { @apply -bottom-16 -right-16 rotate-90; }
+  .invitation-floral.top-left { @apply -left-16 -top-16 rotate-90; }
+  .invitation-floral.top-right { @apply -right-16 -top-16 -rotate-90; }
+  .invitation-floral.bottom-left { @apply -bottom-16 -left-16 -rotate-90; }
+  .invitation-floral.bottom-right { @apply -bottom-16 -right-16 rotate-90; }
   .invitation-cover-photo { @apply absolute inset-0 h-full w-full object-cover opacity-20; }
   .invitation-cover-content { @apply relative z-20 flex min-h-[610px] flex-col items-center justify-center; }
   .invitation-cover-eyebrow, .invitation-section-label { @apply text-[10px] font-bold tracking-[0.28em] text-[var(--inv-primary)]; }
@@ -492,7 +501,8 @@
   .invitation-parent-columns { @apply mt-7 grid gap-5 md:grid-cols-[1fr_auto_1fr]; }
   .invitation-event { @apply grid gap-5 rounded-[32px] bg-dahlia-cream md:grid-cols-2; }
   .invitation-countdown { @apply col-span-full; }
-  .invitation-countdown strong { @apply block text-3xl text-[var(--inv-primary)]; }
+  .invitation-event > .event-info-grid { grid-column: 1 / -1; }
+  .invitation-countdown strong { @apply block text-3xl text-[var(--inv-primary)]; font-size: clamp(1.25rem, 6vw, 1.875rem); overflow-wrap: anywhere; }
   .invitation-location-actions { @apply col-span-full flex flex-wrap justify-center gap-2; }
   .invitation-location-actions a { @apply rounded-full border border-dahlia-gold/30 px-4 py-2 text-xs font-bold; }
   .invitation-story article { @apply mt-5 rounded-2xl border border-dahlia-gold/20 p-5; }
@@ -503,6 +513,147 @@
   .invitation-gift button { @apply mt-4 rounded-full border border-dahlia-gold/30 px-5 py-2 text-sm; }
   .invitation-qris { @apply mx-auto mt-5 h-48 w-48 rounded-2xl object-contain; }
   .invitation-thanks { @apply pb-20; }
+  .invitation-cover { min-height: min(820px, 100vh); }
+  .invitation-cover-frame {
+    min-height: min(740px, calc(100vh - 32px));
+    padding: clamp(20px, 4vw, 48px) clamp(16px, 5vw, 32px);
+  }
+  .invitation-cover-content { min-height: clamp(470px, 74vh, 610px); }
+  .invitation-cover-content h1 {
+    max-width: 100%;
+    font-size: clamp(2rem, 10vw, 3rem);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+  .invitation-cover-venue,
+  .invitation-cover-guest { max-width: 100%; overflow-wrap: anywhere; }
+  .invitation-floral { width: clamp(100px, 26vw, 208px); opacity: .68; }
+  .invitation-content-section {
+    width: min(calc(100% - 32px), 760px);
+    margin: 20px auto;
+    padding: clamp(28px, 5vw, 56px) clamp(16px, 5vw, 44px);
+  }
+  .invitation-content-section h2 {
+    font-size: clamp(1.65rem, 5.5vw, 2.4rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .invitation-content-section p,
+  .invitation-content-section small { overflow-wrap: anywhere; }
+  .invitation-opening-quote {
+    max-width: 620px;
+    margin: 24px auto 0;
+    border-left: 2px solid var(--inv-frame-color);
+    padding: 8px 0 8px 18px;
+    color: var(--inv-text);
+    font-family: var(--inv-heading-font);
+    font-size: clamp(1.05rem, 3vw, 1.3rem);
+    font-style: italic;
+    line-height: 1.8;
+    text-align: left;
+  }
+  .invitation-opening-couple {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+    font-family: var(--inv-heading-font);
+  }
+  .invitation-opening-couple span { color: var(--inv-primary); font-size: .75em; }
+  .invitation-opening-intro { margin-top: 20px; }
+  .public-wishes-heading {
+    margin: 0 0 14px;
+    color: var(--dahlia-brown);
+    font-family: var(--dahlia-serif);
+    font-size: clamp(1.6rem, 5vw, 2.2rem);
+    text-align: center;
+  }
+  .event-info-grid-separate { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .event-info-grid-separate .event-info-item strong {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+  .event-info-grid-separate .event-info-icon { margin: 0; }
+  .event-detail-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .event-detail-actions a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    border: 1px solid var(--inv-frame-color);
+    border-radius: 999px;
+    padding: 8px 14px;
+    color: var(--inv-text);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .invitation-location-actions a,
+  .invitation-gift button,
+  .invitation-open-button,
+  .public-rsvp form button { min-height: 44px; }
+  .invitation-asset-picker {
+    position: absolute;
+    z-index: 30;
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.55);
+    border-radius: 999px;
+    background: rgba(73,58,55,.86);
+    padding: 7px 12px;
+    color: #fff;
+    cursor: pointer;
+    font: 600 10px/1.2 "DM Sans", sans-serif;
+    letter-spacing: .02em;
+  }
+  .invitation-asset-picker input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .cover-asset-picker { top: 16px; left: 50%; transform: translateX(-50%); }
+  .floral-top-picker { top: 16px; left: 12px; }
+  .floral-bottom-picker { bottom: 16px; left: 12px; }
+  .invitation-rsvp-preview-form {
+    display: grid;
+    max-width: 480px;
+    gap: 10px;
+    margin: 24px auto 0;
+    text-align: left;
+  }
+  .invitation-rsvp-preview-form > span {
+    border: 1px solid var(--inv-frame-color);
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--dahlia-muted);
+    font-size: 12px;
+  }
+  .invitation-rsvp-preview-form button { min-height: 44px; border-radius: 999px; background: var(--inv-primary); color: white; }
+  .invitation-rsvp-preview-form button:disabled { opacity: .65; }
+  .invitation-preview-note { margin: 18px auto 0; color: var(--dahlia-muted); font-size: 12px; text-align: center; }
+  .studio-event-details {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    border: 1px solid var(--dahlia-line);
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .studio-event-details legend {
+    padding: 0 8px;
+    color: var(--dahlia-brown);
+    font-family: var(--dahlia-serif);
+    font-size: 16px;
+    font-weight: 600;
+  }
 
   .invitation-cover-frame {
     border-color: var(--inv-frame-color);
@@ -534,7 +685,7 @@
   .invitation-content-section::before,
   .invitation-content-section::after {
     position: absolute;
-    z-index: -1;
+    z-index: 0;
     width: 112px;
     height: 112px;
     content: "";
@@ -566,7 +717,7 @@
   .invitation-cover-frame::after {
     position: absolute;
     inset: 10px;
-    border: 1px solid var(--inv-frame-color);
+    border: 1px var(--inv-frame-style) var(--inv-frame-color);
     border-radius: calc(var(--inv-frame-radius) - 8px);
     content: "";
     pointer-events: none;
@@ -645,6 +796,22 @@
     .preview-device-switch button { flex: 1; justify-content: center; }
     .full-preview-frame { height: 72vh; border-radius: 16px; }
     .full-preview-frame.mobile { width: min(100%, 390px); }
+    .invitation-cover { min-height: max(620px, 100svh); padding: 16px 12px; }
+    .invitation-cover-frame { min-height: 590px; padding: 20px 14px; }
+    .invitation-cover-content { min-height: 540px; }
+    .invitation-floral { width: clamp(92px, 29vw, 126px); opacity: .58; }
+    .invitation-content-section { width: calc(100% - 24px); margin: 14px auto; padding: 30px 18px; }
+    .event-info-grid,
+    .event-info-grid-separate { grid-template-columns: minmax(0, 1fr); }
+    .invitation-location-actions { gap: 8px; }
+    .invitation-location-actions a { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    .studio-event-details { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+    .cover-asset-picker { top: 10px; }
+    .floral-top-picker { top: 52px; left: 10px; }
+    .floral-bottom-picker { bottom: 10px; left: 10px; }
+    .public-section.public-rsvp { padding: 28px 18px; }
+    .public-rsvp form { padding: 18px; }
+    .public-wishes { padding-right: 12px; padding-left: 12px; }
     .admin-sidebar nav { overflow-x: auto; }
     .admin-sidebar nav a { min-width: max-content; }
     .admin-topbar { gap: 12px; padding: 13px 16px; }
