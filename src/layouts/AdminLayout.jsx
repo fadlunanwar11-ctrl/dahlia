@@ -9,8 +9,8 @@ const navigation = [
 
 function AdminLayout() {
   return (
-    <div className="min-h-screen bg-[#f8f6f3] text-[#332c2b] lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
-      <aside className="border-b border-black/5 bg-[#514241] px-5 py-5 text-white lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:px-6 lg:py-7">
+    <div className="admin-layout min-h-screen bg-[#f8f6f3] text-[#332c2b] lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
+      <aside className="admin-sidebar border-b border-black/5 bg-[#514241] px-5 py-5 text-white lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:px-6 lg:py-7">
         <Link to="/" className="inline-flex items-center gap-2 text-2xl font-semibold tracking-tight">
           <Flower2 className="text-[#d8b982]" size={23} />
           dahlia<span className="text-[#d8b982]">.</span>
@@ -48,12 +48,12 @@ function AdminLayout() {
       </aside>
 
       <div className="min-w-0">
-        <header className="flex items-center justify-between border-b border-black/5 bg-white/80 px-5 py-4 backdrop-blur md:px-8">
+        <header className="admin-topbar flex items-center justify-between border-b border-black/5 bg-white/80 px-5 py-4 backdrop-blur md:px-8">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a76d72]">Dahlia workspace</p>
-            <p className="mt-1 text-sm font-semibold">Template administration</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-dahlia-rose">Dahlia workspace</p>
+            <p className="mt-1 text-sm font-semibold">Ringkasan operasional</p>
           </div>
-          <Link to="/" className="text-xs font-medium text-[#817774] hover:text-[#a76d72]">Kembali ke website</Link>
+          <Link to="/" className="text-xs font-medium text-dahlia-muted hover:text-dahlia-rose">Kembali ke website</Link>
         </header>
         <main className="mx-auto w-full max-w-[1440px] p-5 md:p-8 xl:p-10">
           <Outlet />

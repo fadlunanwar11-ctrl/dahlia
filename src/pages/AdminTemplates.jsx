@@ -1,23 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Plus, Search, Pencil, Trash2, Eye, EyeOff, Save, X,
   Palette, Type, Frame, Flower2, ExternalLink, Copy, Upload, Check, Library, Trash, RotateCw,
 } from "lucide-react";
-import templates from "../data/templates";
 import InvitationPageContent from "../components/InvitationPageContent";
-import { apiRequest } from "../lib/api";
+import { apiRequest, uploadImage } from "../lib/api";
 
-const PREVIEW_STORAGE_PREFIX = "dahlia-template-preview:";
-const MEDIA_STORAGE_KEY = "dahlia-media-library";
 const MAX_ASSET_SIZE = 700 * 1024;
-function readMediaLibrary() {
-  try { const saved = JSON.parse(localStorage.getItem(MEDIA_STORAGE_KEY)); return Array.isArray(saved) ? saved : []; }
-  catch { return []; }
-}
 
 const defaultDesign = {
-  primaryColor: "#a76d72",
-  backgroundColor: "#fffdfb",
+  primaryColor: "#B77C81",
+  backgroundColor: "#FFFDFC",
   textColor: "#332c2b",
   headingFont: "Playfair Display",
   bodyFont: "DM Sans",
@@ -25,19 +18,6 @@ const defaultDesign = {
   frameStyle: "double",
   ornaments: true,
 };
-
-function createInitialTemplates() {
-  return templates.map((template) => ({
-    ...template,
-    status: "published",
-    design: { ...defaultDesign },
-    assets: { cover: "", floralTop: "", floralBottom: "", frame: "" },
-  }));
-}
-
-function readTemplates() {
-  return createInitialTemplates();
-}
 
 const emptyTemplate = {
   name: "",
@@ -58,66 +38,35 @@ function slugify(value) {
     .replace(/(^-|-$)/g, "");
 }
 
-function readRequestedPreviewDraft() {
-  try {
-    const requestedSlug = new URLSearchParams(window.location.search).get("edit");
-    if (!requestedSlug) return null;
-    const savedDraft = JSON.parse(localStorage.getItem(`${PREVIEW_STORAGE_PREFIX}${requestedSlug}`));
-    if (!savedDraft?.template) return null;
-    const draftTemplate = savedDraft.template;
-    if (slugify(draftTemplate.slug || draftTemplate.name) !== requestedSlug) return null;
-    return { template: draftTemplate, invitation: savedDraft.invitation || null };
-  } catch (error) {
-    console.error("Draft desain tidak dapat dipulihkan.", error);
-    return null;
-  }
-}
-
-function createPreviewInvitation(templateSlug = "rose-garden") {
+function createPreviewInvitation(templateSlug = "") {
   return {
-    couple: { groomName: "Adrian", brideName: "Amelia" },
-    event: {
-      date: "2027-12-12",
-      time: "09:00",
-      venue: "The Grand Wedding Hall",
-      address: "Kebumen, Jawa Tengah",
-    },
+    couple: { groomName: "", brideName: "" },
+    event: { date: "", time: "", venue: "", address: "" },
     cover: { imageData: "" },
-    parents: {
-      groomFather: "Bapak Ahmad",
-      groomMother: "Ibu Siti",
-      brideFather: "Bapak Budi",
-      brideMother: "Ibu Rina",
-    },
-    loveStory: [
-      { id: 1, title: "Awal Pertemuan", date: "2022-02-14", description: "Dari pertemuan sederhana, tumbuh cerita yang istimewa." },
-      { id: 2, title: "Hari Lamaran", date: "2026-06-20", description: "Dengan restu keluarga, kami memantapkan langkah bersama." },
-    ],
+    parents: {},
+    loveStory: [],
     gallery: [],
-    gift: { bankName: "Bank Dahlia", accountNumber: "1234567890", accountHolder: "Amelia" },
+    gift: {},
     design: {},
     templateSlug,
   };
 }
 
 function AdminTemplates() {
-  const [restoredDraft] = useState(readRequestedPreviewDraft);
-  const [items, setItems] = useState(readTemplates);
+  const [items, setItems] = useState([]);
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState(() => restoredDraft?.template ? (restoredDraft.template.id || "new") : null);
-  const [form, setForm] = useState(() => restoredDraft?.template ? {
-    ...emptyTemplate,
-    ...restoredDraft.template,
-    design: { ...defaultDesign, ...restoredDraft.template.design },
-    assets: { ...emptyTemplate.assets, ...restoredDraft.template.assets },
-    visualLayout: restoredDraft.template.visualLayout || {},
-  } : emptyTemplate);
-  const [notice, setNotice] = useState(() => restoredDraft ? "Draft desain terakhir berhasil dipulihkan." : "");
-  const [mediaItems, setMediaItems] = useState(readMediaLibrary);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(emptyTemplate);
+  const [notice, setNotice] = useState("");
+  const [mediaItems, setMediaItems] = useState([]);
+  const [previewInvitation, setPreviewInvitation] = useState(() => createPreviewInvitation());
   const [activeAssetSlot, setActiveAssetSlot] = useState("cover");
   const [selectedVisualElement, setSelectedVisualElement] = useState("cover");
   const uploadInputRef = useRef(null);
   const previewChannelRef = useRef(null);
+  const previewDraftRef = useRef(null);
+  const editRequestedSlug = new URLSearchParams(window.location.search).get("edit");
+  const editRequestId = useId();
 
   useEffect(() => {
     let active = true;
@@ -131,13 +80,60 @@ function AdminTemplates() {
           visualLayout: item.assets?.visualLayout || {},
         }));
         setItems(normalized);
-        
+        const assets = new Map();
+        normalized.forEach((template) => Object.entries(template.assets).forEach(([slot, url]) => {
+          if (assetSlotLabels[slot] && typeof url === "string" && url.startsWith("http")) {
+            assets.set(url, { id: url, name: `${template.name} · ${assetSlotLabels[slot]}`, url });
+          }
+        }));
+        setMediaItems(Array.from(assets.values()));
       })
       .catch((error) => {
         if (active) setNotice(error.message || "Gagal memuat template dari server.");
       });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!("BroadcastChannel" in window)) return undefined;
+    const channel = new BroadcastChannel("dahlia-template-preview");
+    previewChannelRef.current = channel;
+    let responseTimeout;
+    channel.onmessage = (event) => {
+      const message = event.data;
+      if (message?.type === "request" && previewDraftRef.current?.template?.slug === message.slug) {
+        channel.postMessage({ type: "draft", requestId: message.requestId, draft: previewDraftRef.current });
+      }
+      if (message?.type === "draft" && message.requestId === editRequestId && message.draft?.template) {
+        const draft = message.draft;
+        const template = draft.template;
+        setForm({
+          ...emptyTemplate,
+          ...template,
+          design: { ...defaultDesign, ...template.design },
+          assets: { ...emptyTemplate.assets, ...template.assets },
+          visualLayout: template.visualLayout || {},
+        });
+        setPreviewInvitation(draft.invitation || createPreviewInvitation(template.slug));
+        setEditing(template.id || "new");
+        setNotice("Draft desain diterima dari tab preview.");
+        window.history.replaceState(window.history.state, "", window.location.pathname);
+      }
+    };
+    if (editRequestedSlug) {
+      channel.postMessage({ type: "request", requestId: editRequestId, slug: editRequestedSlug });
+      responseTimeout = window.setTimeout(() => {
+        if (window.location.search.includes("edit=")) {
+          setNotice("Preview sumber sudah tidak aktif. Buka kembali dari Visual Builder untuk melanjutkan edit.");
+        }
+      }, 1200);
+    }
+    return () => {
+      window.clearTimeout(responseTimeout);
+      channel.close();
+      previewChannelRef.current = null;
+    };
+  }, [editRequestId, editRequestedSlug]);
 
   const filtered = useMemo(
     () => items.filter((item) =>
@@ -199,17 +195,6 @@ function AdminTemplates() {
     }));
   }
 
-  function saveMediaLibrary(nextItems) {
-    try {
-      localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify(nextItems));
-      setMediaItems(nextItems);
-      return true;
-    } catch {
-      setNotice("Penyimpanan browser penuh. Hapus beberapa aset atau gunakan gambar yang lebih kecil.");
-      return false;
-    }
-  }
-
   function uploadAsset(event) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -223,23 +208,31 @@ function AdminTemplates() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
-      const asset = { id: "asset-" + Date.now(), name: file.name, type: file.type, dataUrl: reader.result };
-      if (saveMediaLibrary([...mediaItems, asset])) setNotice("Aset berhasil ditambahkan ke Asset Library.");
+    reader.onload = async () => {
+      try {
+        const url = await uploadImage(reader.result);
+        const asset = { id: url, name: file.name, type: file.type, url };
+        setMediaItems((current) => [...current.filter((item) => item.url !== url), asset]);
+        updateAsset(activeAssetSlot, url);
+        setNotice("Aset berhasil diunggah ke penyimpanan server dan diterapkan ke slot.");
+      } catch (error) {
+        setNotice(error.message || "Gagal mengunggah aset ke server.");
+      }
     };
     reader.onerror = () => setNotice("Gagal membaca file gambar.");
     reader.readAsDataURL(file);
   }
 
   function applyMediaAsset(asset, slot) {
-    updateAsset(slot, asset.dataUrl);
+    updateAsset(slot, asset.url);
     setActiveAssetSlot(slot);
     setNotice(asset.name + " dipakai untuk " + assetSlotLabels[slot] + ".");
   }
 
   function rotateMediaAsset(asset) {
     const image = new Image();
-    image.onload = () => {
+    image.crossOrigin = "anonymous";
+    image.onload = async () => {
       const canvas = document.createElement("canvas");
       canvas.width = image.naturalHeight;
       canvas.height = image.naturalWidth;
@@ -252,37 +245,34 @@ function AdminTemplates() {
       context.rotate(Math.PI / 2);
       context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2);
       try {
-        const rotatedDataUrl = canvas.toDataURL(asset.type);
-        const nextItems = mediaItems.map((item) =>
-          item.id === asset.id ? { ...item, dataUrl: rotatedDataUrl } : item
-        );
-        if (saveMediaLibrary(nextItems)) {
-          setForm((current) => ({
-            ...current,
-            assets: Object.fromEntries(
-              Object.entries(current.assets).map(([slot, value]) => [
-                slot,
-                value === asset.dataUrl ? rotatedDataUrl : value,
-              ])
-            ),
-          }));
-          setNotice("Foto berhasil diputar 90° searah jarum jam.");
-        }
-      } catch {
-        setNotice("Gagal memutar gambar. Coba gunakan file dengan ukuran lebih kecil.");
+        const rotatedDataUrl = canvas.toDataURL(asset.type || "image/png");
+        const rotatedUrl = await uploadImage(rotatedDataUrl);
+        setMediaItems((current) => current.map((item) =>
+          item.id === asset.id ? { ...item, id: rotatedUrl, url: rotatedUrl } : item
+        ));
+        setForm((current) => ({
+          ...current,
+          assets: Object.fromEntries(
+            Object.entries(current.assets).map(([slot, value]) => [
+              slot,
+              value === asset.url ? rotatedUrl : value,
+            ])
+          ),
+        }));
+        setNotice("Foto berhasil diputar dan disimpan ke server.");
+      } catch (error) {
+        setNotice(error.message || "Gagal memutar dan mengunggah gambar.");
       }
     };
     image.onerror = () => setNotice("Gambar tidak dapat dibaca untuk diputar.");
-    image.src = asset.dataUrl;
+    image.src = asset.url;
   }
 
   function removeMediaAsset(asset) {
-    if (!window.confirm("Hapus aset " + asset.name + " dari Asset Library?")) return;
-    const next = mediaItems.filter((item) => item.id !== asset.id);
-    if (saveMediaLibrary(next)) {
-      setForm((current) => ({ ...current, assets: Object.fromEntries(Object.entries(current.assets).map(([slot, value]) => [slot, value === asset.dataUrl ? "" : value])) }));
-      setNotice("Aset dihapus dari library.");
-    }
+    if (!window.confirm("Hapus aset " + asset.name + " dari Asset Library sesi ini? File yang tersimpan di server tidak dihapus.")) return;
+    setMediaItems((current) => current.filter((item) => item.id !== asset.id));
+    setForm((current) => ({ ...current, assets: Object.fromEntries(Object.entries(current.assets).map(([slot, value]) => [slot, value === asset.url ? "" : value])) }));
+    setNotice("Aset dihapus dari library sesi ini.");
   }
 
   async function saveTemplate(event) {
@@ -315,6 +305,10 @@ function AdminTemplates() {
       design: form.design,
       assets: { ...form.assets, visualLayout: form.visualLayout || {} },
     };
+    if (Object.values(payload.assets).some((value) => typeof value === "string" && value.startsWith("data:"))) {
+      setNotice("Aset gambar harus diunggah ke server sebelum template disimpan.");
+      return;
+    }
 
     try {
       const result = editing === "new"
@@ -368,69 +362,52 @@ function AdminTemplates() {
 
   const previewSlug = slugify(form.slug || form.name) || "preview-template";
   const previewUrl = `/admin/template-preview/${previewSlug}`;
-  const [previewInvitation, setPreviewInvitation] = useState(
-    () => restoredDraft?.invitation || createPreviewInvitation(restoredDraft?.template?.slug || "rose-garden")
-  );
 
   useEffect(() => {
-    if (!("BroadcastChannel" in window)) return undefined;
-    previewChannelRef.current = new BroadcastChannel("dahlia-template-preview");
-    return () => {
-      previewChannelRef.current?.close();
-      previewChannelRef.current = null;
+    const previewDraft = {
+      template: {
+        ...form,
+        slug: previewSlug,
+        assets: { ...emptyTemplate.assets, ...form.assets },
+        visualLayout: form.visualLayout || {},
+      },
+      invitation: {
+        ...previewInvitation,
+        cover: { ...previewInvitation.cover, imageData: form.assets.cover || previewInvitation.cover?.imageData || "" },
+        templateSlug: previewSlug,
+      },
+      updatedAt: Date.now(),
     };
-  }, []);
-
-  useEffect(() => {
-    if (!restoredDraft) return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete("edit");
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-  }, [restoredDraft]);
-
-  useEffect(() => {
-    if (!editing) return;
-    try {
-      const previewDraft = {
-        template: {
-          ...form,
-          slug: previewSlug,
-          design: form.design,
-          assets: form.assets,
-        },
-        invitation: {
-          ...previewInvitation,
-          cover: { imageData: form.assets.cover || "" },
-        },
-        updatedAt: Date.now(),
-      };
-      localStorage.setItem(`${PREVIEW_STORAGE_PREFIX}${previewSlug}`, JSON.stringify(previewDraft));
-      previewChannelRef.current?.postMessage({ slug: previewSlug, draft: previewDraft });
-    } catch (error) {
-      console.error("Draft preview tidak dapat disimpan.", error);
-    }
+    previewDraftRef.current = previewDraft;
+    if (editing) previewChannelRef.current?.postMessage({ type: "update", slug: previewSlug, draft: previewDraft });
   }, [editing, form, previewSlug, previewInvitation]);
 
-  function updatePreviewAsset(slot, dataUrl, index = null) {
-    if (slot === "gallery") {
-      setPreviewInvitation((current) => {
-        const gallery = [...(current.gallery || [])];
-        if (index === null) gallery.push({ id: Date.now(), imageData: dataUrl, caption: "" });
-        else gallery[index] = { ...gallery[index], imageData: dataUrl };
-        return { ...current, gallery };
-      });
-      return;
+  async function updatePreviewAsset(slot, dataUrl, index = null) {
+    try {
+      const url = await uploadImage(dataUrl);
+      if (slot === "gallery") {
+        setPreviewInvitation((current) => {
+          const gallery = [...(current.gallery || [])];
+          if (index === null) gallery.push({ id: Date.now(), imageData: url, caption: "" });
+          else gallery[index] = { ...gallery[index], imageData: url };
+          return { ...current, gallery };
+        });
+        return;
+      }
+      if (slot === "cover") {
+        setForm((current) => ({ ...current, assets: { ...current.assets, cover: url } }));
+        setPreviewInvitation((current) => ({ ...current, cover: { ...current.cover, imageData: url } }));
+        return;
+      }
+      if (slot === "qris") {
+        setPreviewInvitation((current) => ({ ...current, gift: { ...current.gift, qrisImage: url } }));
+        return;
+      }
+      setForm((current) => ({ ...current, assets: { ...current.assets, [slot]: url } }));
+      setNotice("Aset preview berhasil diunggah ke server.");
+    } catch (error) {
+      setNotice(error.message || "Aset preview gagal diunggah.");
     }
-    if (slot === "cover") {
-      setForm((current) => ({ ...current, assets: { ...current.assets, cover: dataUrl } }));
-      setPreviewInvitation((current) => ({ ...current, cover: { ...current.cover, imageData: dataUrl } }));
-      return;
-    }
-    if (slot === "qris") {
-      setPreviewInvitation((current) => ({ ...current, gift: { ...current.gift, qrisImage: dataUrl } }));
-      return;
-    }
-    setForm((current) => ({ ...current, assets: { ...current.assets, [slot]: dataUrl } }));
   }
 
   function updatePreviewText(field, value) {
@@ -442,31 +419,16 @@ function AdminTemplates() {
   }
 
   function openPreview() {
-    const previewDraft = {
-      template: {
-        ...form,
-        slug: previewSlug,
-        design: form.design,
-        assets: { ...emptyTemplate.assets, ...form.assets },
-        visualLayout: form.visualLayout || {},
-      },
-      invitation: {
-        ...previewInvitation,
-        cover: { ...previewInvitation.cover, imageData: form.assets.cover || previewInvitation.cover?.imageData || "" },
-        templateSlug: previewSlug,
-      },
-      updatedAt: Date.now(),
-    };
-
-    try {
-      // Simpan snapshot terbaru sebelum tab preview dibuka agar semua data URL aset ikut terbawa.
-      localStorage.setItem(`${PREVIEW_STORAGE_PREFIX}${previewSlug}`, JSON.stringify(previewDraft));
-      previewChannelRef.current?.postMessage({ slug: previewSlug, draft: previewDraft });
-      window.open(previewUrl, "_blank", "noopener,noreferrer");
-    } catch (error) {
-      console.error("Preview tidak dapat dibuka dengan draft terbaru.", error);
-      setNotice("Gagal menyiapkan preview. Penyimpanan browser mungkin penuh.");
+    if (!previewChannelRef.current) {
+      setNotice("Preview lintas-tab tidak didukung browser ini.");
+      return;
     }
+    previewChannelRef.current.postMessage({
+      type: "update",
+      slug: previewSlug,
+      draft: previewDraftRef.current,
+    });
+    window.open(previewUrl, "_blank", "noopener,noreferrer");
   }
 
   async function copyPreviewUrl() {
@@ -482,16 +444,16 @@ function AdminTemplates() {
   const publishedCount = items.filter((item) => item.status === "published").length;
 
   return (
-    <div className="space-y-7">
+    <div className="admin-template-manager space-y-7">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#a76d72]">Design library</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-dahlia-rose">Design library</p>
           <h1 className="mt-2 font-serif text-3xl font-semibold md:text-4xl">Template Manager</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#817774]">
             Kelola koleksi desain undangan Dahlia. Buat identitas visual, atur aset, lalu simpan sebagai draft atau published.
           </p>
         </div>
-        <button onClick={startCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#a76d72] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#87545a]">
+        <button onClick={startCreate} className="inline-flex items-center justify-center gap-2 rounded-xl bg-dahlia-rose px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-dahlia-rose-dark">
           <Plus size={17} /> Tambah template
         </button>
       </div>
@@ -503,17 +465,17 @@ function AdminTemplates() {
       </div>
 
       {notice && !editing && (
-        <div role="status" className="rounded-xl border border-[#a76d72]/20 bg-white px-4 py-3 text-sm text-[#87545a]">{notice}</div>
+        <div role="status" className="rounded-xl border border-dahlia-rose/20 bg-white px-4 py-3 text-sm text-dahlia-rose-dark">{notice}</div>
       )}
 
       {editing && (
         <form onSubmit={saveTemplate} className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-black/5 px-5 py-4 md:px-7">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#a76d72]">Visual builder · Basic setup</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-dahlia-rose">Visual builder · Basic setup</p>
               <h2 className="mt-1 text-xl font-semibold">{editing === "new" ? "Buat template baru" : "Edit template"}</h2>
             </div>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-lg p-2 text-[#817774] hover:bg-[#f8f2ed]" aria-label="Tutup editor"><X size={19} /></button>
+            <button type="button" onClick={() => setEditing(null)} className="rounded-lg p-2 text-[#817774] hover:bg-dahlia-cream" aria-label="Tutup editor"><X size={19} /></button>
           </div>
 
           <div className="grid gap-7 p-5 md:p-7 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -576,7 +538,7 @@ function AdminTemplates() {
                     </select>
                   </Field>
                   <label className="flex items-center gap-3 rounded-xl border border-black/10 px-3 py-3 text-sm">
-                    <input type="checkbox" checked={form.design.ornaments} onChange={(event) => updateDesign("ornaments", event.target.checked)} className="h-4 w-4 accent-[#a76d72]" />
+                    <input type="checkbox" checked={form.design.ornaments} onChange={(event) => updateDesign("ornaments", event.target.checked)} className="h-4 w-4 accent-dahlia-rose" />
                     Aktifkan ornamen bunga
                   </label>
                 </div>
@@ -584,35 +546,41 @@ function AdminTemplates() {
 
               <section className="space-y-4">
                 <SectionTitle icon={Library} title="Asset Library" />
-                <div className="rounded-xl border border-dashed border-[#a76d72]/35 bg-[#fcfaf8] p-4">
+                <div className="rounded-xl border border-dashed border-dahlia-rose/35 bg-dahlia-ivory p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div><p className="text-sm font-semibold text-[#665b57]">Tambahkan aset desain</p><p className="mt-1 text-xs text-[#817774]">Upload PNG, JPG, atau WebP. Maksimal 700 KB per file.</p></div>
-                    <button type="button" onClick={() => uploadInputRef.current?.click()} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#a76d72] px-4 py-2.5 text-xs font-semibold text-white"><Upload size={14} /> Upload gambar</button>
+                    <div><p className="text-sm font-semibold text-dahlia-muted">Tambahkan aset desain</p><p className="mt-1 text-xs text-[#817774]">Upload PNG, JPG, atau WebP. Maksimal 700 KB per file.</p></div>
+                    <button type="button" onClick={() => uploadInputRef.current?.click()} className="inline-flex items-center justify-center gap-2 rounded-lg bg-dahlia-rose px-4 py-2.5 text-xs font-semibold text-white"><Upload size={14} /> Upload gambar</button>
                     <input ref={uploadInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadAsset} className="hidden" />
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {Object.entries(assetSlotLabels).map(([slot, label]) => (
                     <div key={slot} className="rounded-xl border border-black/10 p-3">
-                      <div className="mb-2 flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#665b57]">{label}</span>{form.assets[slot] && <button type="button" onClick={() => updateAsset(slot, "")} className="text-[10px] font-semibold text-red-600">Lepas aset</button>}</div>
-                      {form.assets[slot] ? <img src={form.assets[slot]} alt={"Preview " + label} className="mb-2 h-24 w-full rounded-lg bg-[#f8f2ed] object-contain" /> : <div className="mb-2 grid h-24 place-items-center rounded-lg bg-[#f8f2ed] text-xs text-[#a49a95]">Belum ada aset</div>}
-                      <button type="button" onClick={() => setActiveAssetSlot(slot)} className={"w-full rounded-lg border px-3 py-2 text-xs font-semibold " + (activeAssetSlot === slot ? "border-[#a76d72] bg-[#a76d72]/5 text-[#87545a]" : "border-black/10 text-[#665b57]")}>Pilih untuk {label}</button>
-                      <Field label="Atau tempel URL gambar"><input value={form.assets[slot].startsWith("data:") ? "" : form.assets[slot]} onChange={(event) => updateAsset(slot, event.target.value)} placeholder="https://..." className={inputClass} /></Field>
+                      <div className="mb-2 flex items-center justify-between gap-2"><span className="text-xs font-semibold text-dahlia-muted">{label}</span>{form.assets[slot] && <button type="button" onClick={() => updateAsset(slot, "")} className="text-[10px] font-semibold text-red-600">Lepas aset</button>}</div>
+                      {form.assets[slot] ? <img src={form.assets[slot]} alt={"Preview " + label} className="mb-2 h-24 w-full rounded-lg bg-dahlia-cream object-contain" /> : <div className="mb-2 grid h-24 place-items-center rounded-lg bg-dahlia-cream text-xs text-[#a49a95]">Belum ada aset</div>}
+                      <button type="button" onClick={() => setActiveAssetSlot(slot)} className={"w-full rounded-lg border px-3 py-2 text-xs font-semibold " + (activeAssetSlot === slot ? "border-dahlia-rose bg-dahlia-rose/5 text-dahlia-rose-dark" : "border-black/10 text-dahlia-muted")}>Pilih untuk {label}</button>
+                      <Field label="Atau tempel URL gambar"><input value={form.assets[slot].startsWith("data:") ? "" : form.assets[slot]} onChange={(event) => {
+                        if (event.target.value.startsWith("data:")) {
+                          setNotice("Gambar Base64 tidak dapat disimpan. Unggah file agar disimpan di server.");
+                          return;
+                        }
+                        updateAsset(slot, event.target.value);
+                      }} placeholder="https://..." className={inputClass} /></Field>
                     </div>
                   ))}
                 </div>
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#665b57]">Aset tersimpan ({mediaItems.length})</p><span className="text-[10px] text-[#817774]">Target slot: {assetSlotLabels[activeAssetSlot]}</span></div>
+                  <div className="flex items-center justify-between"><p className="text-xs font-semibold text-dahlia-muted">Aset tersimpan ({mediaItems.length})</p><span className="text-[10px] text-[#817774]">Target slot: {assetSlotLabels[activeAssetSlot]}</span></div>
                   {mediaItems.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {mediaItems.map((asset) => (
                       <article key={asset.id} className="overflow-hidden rounded-xl border border-black/10 bg-white">
-                        <img src={asset.dataUrl} alt={asset.name} className="h-24 w-full bg-[#f8f2ed] object-contain p-2" />
-                        <div className="p-2"><p className="truncate text-[10px] font-semibold text-[#665b57]" title={asset.name}>{asset.name}</p><button type="button" onClick={() => applyMediaAsset(asset, activeAssetSlot)} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-[#a76d72] px-2 py-2 text-[10px] font-semibold text-white"><Check size={12} /> Gunakan</button><button type="button" onClick={() => rotateMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-black/10 px-2 py-1.5 text-[10px] font-semibold text-[#665b57] hover:bg-[#f8f6f3]"><RotateCw size={12} /> Putar 90°</button><button type="button" onClick={() => removeMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-red-600"><Trash size={12} /> Hapus</button></div>
+                        <img src={asset.url} alt={asset.name} className="h-24 w-full bg-dahlia-cream object-contain p-2" />
+                        <div className="p-2"><p className="truncate text-[10px] font-semibold text-dahlia-muted" title={asset.name}>{asset.name}</p><button type="button" onClick={() => applyMediaAsset(asset, activeAssetSlot)} className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-dahlia-rose px-2 py-2 text-[10px] font-semibold text-white"><Check size={12} /> Gunakan</button><button type="button" onClick={() => rotateMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-black/10 px-2 py-1.5 text-[10px] font-semibold text-dahlia-muted hover:bg-[#f8f6f3]"><RotateCw size={12} /> Putar 90°</button><button type="button" onClick={() => removeMediaAsset(asset)} className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-red-600"><Trash size={12} /> Hapus</button></div>
                       </article>
                     ))}
                   </div> : <p className="rounded-xl bg-[#f8f6f3] p-4 text-xs text-[#817774]">Library masih kosong. Upload gambar pertama untuk mulai menyusun desain.</p>}
                 </div>
-                <p className="text-[11px] leading-5 text-[#817774]">Aset di-upload tersimpan di browser ini (localStorage), bukan cloud. Untuk produksi lintas perangkat, nanti perlu backend dan object storage.</p>
+                <p className="text-[11px] leading-5 text-[#817774]">Aset gambar diunggah ke penyimpanan server; daftar library diturunkan dari template yang tersimpan di database.</p>
               </section>
 
               <section className="space-y-4">
@@ -632,12 +600,12 @@ function AdminTemplates() {
                     <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#817774]">Live preview</span>
                     <p className="mt-1 text-[11px] text-[#817774]">Renderer undangan asli Dahlia</p>
                   </div>
-                  <Flower2 size={17} className="shrink-0 text-[#a76d72]" />
+                  <Flower2 size={17} className="shrink-0 text-dahlia-rose" />
                 </div>
-                <div className="mb-3 rounded-xl border border-[#a76d72]/20 bg-white p-3">
-                  <p className="text-xs font-bold text-[#87545a]">Visual editor · Klik bagian undangan</p>
+                <div className="mb-3 rounded-xl border border-dahlia-rose/20 bg-white p-3">
+                  <p className="text-xs font-bold text-dahlia-rose-dark">Visual editor · Klik bagian undangan</p>
                   <p className="mt-1 text-[10px] text-[#817774]">Pilih section langsung di preview, lalu atur posisi dan ukurannya di sini.</p>
-                  <label className="mt-3 block text-[11px] font-semibold text-[#665b57]">Bagian terpilih</label>
+                  <label className="mt-3 block text-[11px] font-semibold text-dahlia-muted">Bagian terpilih</label>
                   <select value={selectedVisualElement} onChange={(event) => setSelectedVisualElement(event.target.value)} className={inputClass}>
                     {Object.entries(visualElementLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                   </select>
@@ -647,13 +615,13 @@ function AdminTemplates() {
                     <Field label="Ukuran (%)"><input type="number" min="50" max="150" value={Math.round(selectedLayout.scale * 100)} onChange={(event) => updateVisualLayout("scale", Number(event.target.value) / 100)} className={inputClass} /></Field>
                     <Field label="Rotasi (°)"><input type="number" min="-180" max="180" value={selectedLayout.rotate} onChange={(event) => updateVisualLayout("rotate", event.target.value)} className={inputClass} /></Field>
                   </div>
-                  <button type="button" onClick={() => setForm((current) => ({ ...current, visualLayout: { ...(current.visualLayout || {}), [selectedVisualElement]: { x: 0, y: 0, scale: 1, rotate: 0 } } }))} className="mt-2 w-full rounded-lg border border-black/10 px-3 py-2 text-[11px] font-semibold text-[#665b57]">Reset bagian</button>
+                  <button type="button" onClick={() => setForm((current) => ({ ...current, visualLayout: { ...(current.visualLayout || {}), [selectedVisualElement]: { x: 0, y: 0, scale: 1, rotate: 0 } } }))} className="mt-2 w-full rounded-lg border border-black/10 px-3 py-2 text-[11px] font-semibold text-dahlia-muted">Reset bagian</button>
                 </div>
                 <div className="mb-3 flex gap-2">
-                  <button type="button" onClick={openPreview} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#a76d72] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#87545a]">
+                  <button type="button" onClick={openPreview} className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-dahlia-rose px-3 py-2.5 text-xs font-semibold text-white hover:bg-dahlia-rose-dark">
                     <ExternalLink size={14} /> Buka URL Preview
                   </button>
-                  <button type="button" onClick={copyPreviewUrl} className="inline-flex items-center justify-center gap-2 rounded-lg border border-black/10 px-3 py-2.5 text-xs font-semibold text-[#665b57] hover:bg-white" aria-label="Salin URL preview">
+                  <button type="button" onClick={copyPreviewUrl} className="inline-flex items-center justify-center gap-2 rounded-lg border border-black/10 px-3 py-2.5 text-xs font-semibold text-dahlia-muted hover:bg-white" aria-label="Salin URL preview">
                     <Copy size={14} />
                   </button>
                 </div>
@@ -685,8 +653,8 @@ function AdminTemplates() {
 
           {notice && <p role="alert" className="mx-5 mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 md:mx-7">{notice}</p>}
           <div className="flex flex-col-reverse justify-end gap-2 border-t border-black/5 bg-[#fcfbf9] px-5 py-4 sm:flex-row md:px-7">
-            <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-black/10 px-5 py-3 text-sm font-semibold text-[#665b57]">Batal</button>
-            <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#a76d72] px-5 py-3 text-sm font-semibold text-white hover:bg-[#87545a]"><Save size={16} /> Simpan template</button>
+            <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-black/10 px-5 py-3 text-sm font-semibold text-dahlia-muted">Batal</button>
+            <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-dahlia-rose px-5 py-3 text-sm font-semibold text-white hover:bg-dahlia-rose-dark"><Save size={16} /> Simpan template</button>
           </div>
         </form>
       )}
@@ -702,7 +670,7 @@ function AdminTemplates() {
         <div className="divide-y divide-black/5">
           {filtered.map((item) => (
             <article key={item.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center md:px-6">
-              <div className="grid h-20 w-16 shrink-0 place-items-center rounded-lg border text-[#a76d72]" style={{ background: item.design?.backgroundColor || "#fffdfb", borderColor: item.design?.frameColor || "#b89b68" }}>
+              <div className="grid h-20 w-16 shrink-0 place-items-center rounded-lg border text-dahlia-rose" style={{ background: item.design?.backgroundColor || "#FFFDFC", borderColor: item.design?.frameColor || "#b89b68" }}>
                 <Flower2 size={27} />
               </div>
               <div className="min-w-0 flex-1">
@@ -723,30 +691,30 @@ function AdminTemplates() {
           {filtered.length === 0 && <p className="p-10 text-center text-sm text-[#817774]">Tidak ada template yang cocok dengan pencarian.</p>}
         </div>
       </section>
-      <p className="text-xs leading-5 text-[#817774]">Catatan: data manager tersimpan di localStorage browser ini. Template Published akan muncul di katalog pada browser yang sama. Sinkronisasi lintas perangkat memerlukan backend/database.</p>
+      <p className="text-xs leading-5 text-[#817774]">Template dan aset tersimpan di backend. Draft preview sementara dikirim melalui BroadcastChannel dan tidak disimpan di localStorage.</p>
     </div>
   );
 }
 
 const assetSlotLabels = { cover: "Cover", floralTop: "Floral top", floralBottom: "Floral bottom", frame: "Frame" };
 
-const inputClass = "w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#a76d72] focus:ring-2 focus:ring-[#a76d72]/10";
+const inputClass = "w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-dahlia-rose focus:ring-2 focus:ring-dahlia-rose/10";
 
 function StatCard({ label, value, icon: Icon }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl border border-black/5 bg-white p-5">
-      <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#f8f2ed] text-[#a76d72]"><Icon size={19} /></span>
+      <span className="grid h-11 w-11 place-items-center rounded-xl bg-dahlia-cream text-dahlia-rose"><Icon size={19} /></span>
       <div><p className="text-xs text-[#817774]">{label}</p><p className="mt-1 text-2xl font-semibold">{value}</p></div>
     </div>
   );
 }
 
 function SectionTitle({ icon: Icon, title }) {
-  return <h3 className="flex items-center gap-2 text-sm font-semibold"><Icon size={17} className="text-[#a76d72]" />{title}</h3>;
+  return <h3 className="flex items-center gap-2 text-sm font-semibold"><Icon size={17} className="text-dahlia-rose" />{title}</h3>;
 }
 
 function Field({ label, children }) {
-  return <label className="flex flex-col gap-2 text-xs font-semibold text-[#665b57]">{label}{children}</label>;
+  return <label className="flex flex-col gap-2 text-xs font-semibold text-dahlia-muted">{label}{children}</label>;
 }
 
 function ColorField({ label, value, onChange }) {

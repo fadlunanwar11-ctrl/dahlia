@@ -1,9 +1,36 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Router } from "express";
+import multer from "multer";
 import { prisma } from "../lib/prisma.js";
 import { authenticate, requireAdmin } from "../middleware/auth.js";
 import { makeOrderNumber, makeSlug } from "../utils/slug.js";
 
 const router = Router();
+const proofDirectory = fileURLToPath(new URL("../../private-payment-proofs/", import.meta.url));
+const proofUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+});
+
+function detectProofImage(buffer) {
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
+    return { extension: "png", mimeType: "image/png" };
+  }
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { extension: "jpg", mimeType: "image/jpeg" };
+  }
+  if (
+    buffer.length >= 12
+    && buffer.toString("ascii", 0, 4) === "RIFF"
+    && buffer.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return { extension: "webp", mimeType: "image/webp" };
+  }
+  return null;
+}
 
 function paymentInstructions() {
   return {
@@ -86,23 +113,93 @@ router.get("/:id", authenticate, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post("/:id/payment-submission", authenticate, async (req, res, next) => {
+router.post("/:id/payment-submission", authenticate, proofUpload.single("proof"), async (req, res, next) => {
+  let uploadedPath;
   try {
-    const reference = String(req.body.reference || "").trim();
-    const note = String(req.body.note || "").trim();
+    const reference = String(req.body?.reference || "").trim();
+    const note = String(req.body?.note || "").trim();
+    if (!req.file) return res.status(400).json({ message: "Unggah bukti pembayaran untuk mengirim konfirmasi." });
     if (!reference || reference.length > 120) return res.status(400).json({ message: "Masukkan nomor referensi atau nama pengirim (maksimal 120 karakter)." });
     if (note.length > 500) return res.status(400).json({ message: "Catatan maksimal 500 karakter." });
+    const proofImage = detectProofImage(req.file.buffer);
+    if (!proofImage || req.file.mimetype !== proofImage.mimeType) {
+      return res.status(400).json({ message: "Bukti pembayaran harus berupa gambar PNG, JPEG, atau WebP yang valid." });
+    }
     const order = await prisma.order.findFirst({ where: { id: req.params.id, userId: req.user.id } });
     if (!order) return res.status(404).json({ message: "Pesanan tidak ditemukan." });
     if (order.paymentStatus === "PAID") return res.status(409).json({ message: "Pembayaran sudah diverifikasi." });
+    if (order.paymentStatus === "SUBMITTED") return res.status(409).json({ message: "Konfirmasi pembayaran sedang menunggu verifikasi admin." });
     if (order.status === "CANCELLED") return res.status(409).json({ message: "Pesanan sudah dibatalkan." });
     if (!paymentInstructions().available) return res.status(503).json({ message: "Metode pembayaran belum dikonfigurasi admin." });
-    const updated = await prisma.order.update({
+    await mkdir(proofDirectory, { recursive: true });
+    const filename = `${randomUUID()}.${proofImage.extension}`;
+    uploadedPath = path.join(proofDirectory, filename);
+    await writeFile(uploadedPath, req.file.buffer, { flag: "wx" });
+    const updatedCount = await prisma.order.updateMany({
+      where: {
+        id: order.id,
+        userId: req.user.id,
+        paymentStatus: order.paymentStatus,
+        status: { not: "CANCELLED" },
+      },
+      data: {
+        paymentStatus: "SUBMITTED",
+        paymentReference: reference,
+        paymentNote: note || null,
+        paymentProofPath: filename,
+        adminPaymentNote: null,
+        paymentSubmittedAt: new Date(),
+      },
+    });
+    if (updatedCount.count !== 1) {
+      await unlink(uploadedPath);
+      uploadedPath = undefined;
+      return res.status(409).json({ message: "Status pesanan berubah. Muat ulang sebelum mengirim pembayaran." });
+    }
+    const updated = await prisma.order.findUnique({
       where: { id: order.id },
-      data: { paymentStatus: "SUBMITTED", paymentReference: reference, paymentNote: note || null, adminPaymentNote: null, paymentSubmittedAt: new Date() },
       include: { template: true, invitation: true },
     });
+    if (order.paymentProofPath) {
+      try {
+        await unlink(path.join(proofDirectory, path.basename(order.paymentProofPath)));
+      } catch (cleanupError) {
+        console.error("Bukti pembayaran lama tidak dapat dihapus.", cleanupError);
+      }
+    }
+    uploadedPath = undefined;
     res.json({ order: updated, message: "Konfirmasi pembayaran terkirim dan menunggu verifikasi admin." });
+  } catch (error) {
+    if (uploadedPath) {
+      try {
+        await unlink(uploadedPath);
+      } catch (cleanupError) {
+        console.error("File bukti pembayaran yang gagal diproses tidak dapat dihapus.", cleanupError);
+      }
+    }
+    next(error);
+  }
+});
+
+router.get("/:id/payment-proof", authenticate, async (req, res, next) => {
+  try {
+    const where = req.user.role === "ADMIN"
+      ? { id: req.params.id }
+      : { id: req.params.id, userId: req.user.id };
+    const order = await prisma.order.findFirst({
+      where,
+      select: { paymentProofPath: true },
+    });
+    if (!order?.paymentProofPath) return res.status(404).json({ message: "Bukti pembayaran tidak ditemukan." });
+    const filename = path.basename(order.paymentProofPath);
+    const extension = path.extname(filename).toLowerCase();
+    const mimeType = ({ ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" })[extension];
+    if (!mimeType) return res.status(500).json({ message: "Format bukti pembayaran tersimpan tidak valid." });
+    const proof = await readFile(path.join(proofDirectory, filename));
+    res.setHeader("Content-Type", mimeType);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.send(proof);
   } catch (error) { next(error); }
 });
 

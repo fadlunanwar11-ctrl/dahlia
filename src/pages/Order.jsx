@@ -4,21 +4,28 @@ import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import templates from "../data/templates";
 import { apiRequest } from "../lib/api";
 
 function Order() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
-  const [template, setTemplate] = useState(() => templates.find((item) => item.slug === slug) || null);
+  const [template, setTemplate] = useState(null);
+  const [loadingTemplate, setLoadingTemplate] = useState(true);
+  const [templateError, setTemplateError] = useState("");
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     let active = true;
     apiRequest(`/templates/${encodeURIComponent(slug)}`, { auth: false })
       .then(({ template: remote }) => { if (active) setTemplate(remote); })
-      .catch(() => { if (active) setTemplate(null); });
+      .catch((requestError) => {
+        if (active) {
+          setTemplate(null);
+          setTemplateError(requestError.message || "Template gagal dimuat.");
+        }
+      })
+      .finally(() => { if (active) setLoadingTemplate(false); });
     return () => { active = false; };
   }, [slug]);
 
@@ -62,16 +69,18 @@ function Order() {
           ...formData,
         },
       });
-      const invitation = {
-        ...result.order.invitation.data,
-        id: result.order.invitation.id,
-        invitationId: result.order.invitation.id,
-        slug: result.order.invitation.slug,
-        templateSlug: result.order.template.slug,
-        published: result.order.invitation.published,
-      };
-      localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
-      localStorage.setItem("dahlia-current-order", JSON.stringify(result.order));
+      try {
+        localStorage.removeItem("dahlia-current-order");
+        localStorage.setItem("dahlia-invitation", JSON.stringify({
+          id: result.order.invitation.id,
+          invitationId: result.order.invitation.id,
+          slug: result.order.invitation.slug,
+          templateSlug: result.order.template.slug,
+          published: result.order.invitation.published,
+        }));
+      } catch (storageError) {
+        console.warn("Cache checkout dilewati; detail pesanan tetap tersedia dari server.", storageError);
+      }
       navigate(`/payment/${result.order.id}`);
     } catch (requestError) {
       setError(requestError.message || "Pesanan gagal dibuat. Coba lagi.");
@@ -80,13 +89,18 @@ function Order() {
     }
   };
 
+  if (loadingTemplate) {
+    return <><Navbar /><main className="order-error">Memuat detail desain...</main><Footer /></>;
+  }
+
   if (!template) {
     return (
       <>
         <Navbar />
         <main className="order-error">
-          <h1>Template Not Found</h1>
-          <Link to="/design">Back to Catalog</Link>
+          <h1>Desain tidak tersedia</h1>
+          <p>{templateError}</p>
+          <Link to="/design">Kembali ke katalog</Link>
         </main>
         <Footer />
       </>

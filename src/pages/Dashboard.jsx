@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Edit3, ExternalLink, LogOut, Users } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
-import templates from "../data/templates";
 import { useEffect } from "react";
 import { apiRequest } from "../lib/api";
 
@@ -16,22 +15,10 @@ function Dashboard() {
       return null;
     }
   });
-  const [guests, setGuests] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("dahlia-guests")) || [];
-    } catch {
-      return [];
-    }
-  });
+  const [guests, setGuests] = useState([]);
   const [orders, setOrders] = useState([]);
-  const [wishes, setWishes] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("dahlia-wishes")) || [];
-    } catch {
-      return [];
-    }
-  });
-  const templateName = templates.find((template) => template.slug === invitation?.templateSlug)?.name || "Rose Garden";
+  const [wishes, setWishes] = useState([]);
+  const templateName = invitation?.templateName || "Undangan digital";
 
   useEffect(() => {
     let active = true;
@@ -45,16 +32,22 @@ function Dashboard() {
       .then(async ({ invitations: remote = [] }) => {
         if (!active || !remote.length) return;
         const current = remote[0];
-        const normalized = { ...current.data, id: current.id, invitationId: current.id, slug: current.slug, published: current.published, templateSlug: current.template?.slug || current.data?.templateSlug };
-        // Keep browser cache small: uploaded images remain in PostgreSQL/API data.
+        const normalized = {
+          ...current.data,
+          id: current.id,
+          invitationId: current.id,
+          slug: current.slug,
+          published: current.published,
+          templateSlug: current.template?.slug || current.data?.templateSlug,
+          templateName: current.template?.name || "",
+        };
         const cachedInvitation = {
-          ...normalized,
-          cover: { ...normalized.cover, imageData: "" },
-          gift: { ...normalized.gift, qrisImage: "" },
-          gallery: (normalized.gallery || []).map((image) => ({
-            ...image,
-            imageData: "",
-          })),
+          id: current.id,
+          invitationId: current.id,
+          slug: current.slug,
+          templateSlug: normalized.templateSlug,
+          templateName: normalized.templateName,
+          published: current.published === true,
         };
         try {
           localStorage.setItem("dahlia-invitation", JSON.stringify(cachedInvitation));
@@ -93,8 +86,8 @@ function Dashboard() {
 
   return (
     <DashboardLayout title="Dashboard">
-      <main className="min-h-screen bg-dahlia-cream p-5 md:p-8 lg:p-10">
-        <header className="mx-auto flex max-w-6xl items-start justify-between">
+      <main className="customer-dashboard-page min-h-screen bg-dahlia-cream p-5 md:p-8 lg:p-10">
+        <header className="customer-dashboard-header mx-auto flex max-w-6xl items-start justify-between">
           <div>
             <span>DAHLIA DASHBOARD</span>
             <h1>Undangan Saya</h1>
@@ -103,19 +96,19 @@ function Dashboard() {
           <button type="button" onClick={logout}><LogOut size={17} /> Keluar</button>
         </header>
 
-        <section className="mx-auto mt-8 grid max-w-6xl overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_rgba(77,55,52,.08)] md:grid-cols-[300px_minmax(0,1fr)]">
-          <div className="flex min-h-64 flex-col justify-end bg-[linear-gradient(145deg,#5b4948,#a76d72)] p-7 text-white">
+        <section className="customer-invitation-card mx-auto mt-8 grid max-w-6xl overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_rgba(77,55,52,.08)] md:grid-cols-[300px_minmax(0,1fr)]">
+          <div className="customer-invitation-cover flex min-h-64 flex-col justify-end bg-[linear-gradient(145deg,#493A37,#B77C81)] p-7 text-white">
             <span>THE WEDDING OF</span>
-            <h2>{invitation?.couple?.groomName || "Adrian"} <i>&</i> {invitation?.couple?.brideName || "Amelia"}</h2>
+            <h2>{invitation?.couple?.groomName || "Mempelai pria"} <i>&</i> {invitation?.couple?.brideName || "Mempelai wanita"}</h2>
             <small>
               {invitation?.event?.date
                 ? new Date(`${invitation.event.date}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
-                : "12 Desember 2027"}
+                : "Tanggal acara"}
             </small>
           </div>
-          <div className="p-7">
-            <div className={`dashboard-status ${invitation?.published === false ? "draft" : ""}`}><span></span> {invitation?.published === false ? "Draft" : "Terbit"}</div>
-            <h2>Undangan {invitation?.couple?.groomName || "Adrian"} & {invitation?.couple?.brideName || "Amelia"}</h2>
+          <div className="customer-invitation-content p-7">
+            <div className={`dashboard-status ${invitation?.published === true ? "" : "draft"}`}><span></span> {invitation?.published === true ? "Terbit" : "Draft"}</div>
+            <h2>Undangan {invitation?.couple?.groomName || "Mempelai pria"} & {invitation?.couple?.brideName || "Mempelai wanita"}</h2>
             <p>{templateName} - Undangan pernikahan digital</p>
             <div className="dashboard-stats">
               <div><strong>{guests.length}</strong><span>Tamu</span></div>
@@ -130,11 +123,11 @@ function Dashboard() {
         </section>
 
         
-        <section className="mx-auto mt-8 max-w-6xl rounded-3xl border border-[#eadfd9] bg-white p-6 shadow-sm md:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><span className="text-[10px] font-bold tracking-[.2em] text-[#a76d72]">ORDER HISTORY</span><h2 className="mt-2 font-serif text-2xl text-[#514240]">Pesanan & Pembayaran</h2></div><Link to="/design" className="rounded-full bg-[#a76d72] px-5 py-2.5 text-xs font-bold text-white">Pesan undangan</Link></div>
-          {orders.length ? <div className="mt-5 divide-y divide-[#f0e6e1]">{orders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-4 py-4"><div><p className="text-xs font-bold text-[#a76d72]">{order.orderNumber}</p><p className="mt-1 font-semibold text-[#514240]">{order.template?.name || "Undangan Dahlia"}</p><p className="mt-1 text-xs text-[#927f7b]">Rp{Number(order.total).toLocaleString("id-ID")} · {new Date(order.createdAt).toLocaleDateString("id-ID")}</p></div><div className="flex items-center gap-3"><span className="rounded-full bg-stone-100 px-3 py-1.5 text-[11px] font-bold">{order.paymentStatus === "PAID" ? "Lunas" : order.paymentStatus === "SUBMITTED" ? "Menunggu verifikasi" : order.paymentStatus === "REJECTED" ? "Perlu konfirmasi ulang" : "Belum dibayar"}</span>{order.paymentStatus === "PAID" ? <Link to="/editor" className="text-xs font-bold text-[#a76d72]">Edit undangan</Link> : <Link to={"/payment/" + order.id} className="text-xs font-bold text-[#a76d72]">Detail pembayaran</Link>}</div></div>)}</div> : <p className="mt-5 text-sm text-[#927f7b]">Belum ada pesanan. Pilih template untuk memulai undangan pertamamu.</p>}
+        <section className="customer-orders-panel mx-auto mt-8 max-w-6xl rounded-3xl border border-[#eadfd9] bg-white p-6 shadow-sm md:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><span className="text-[10px] font-bold tracking-[.2em] text-dahlia-rose">ORDER HISTORY</span><h2 className="mt-2 font-serif text-2xl text-dahlia-text">Pesanan & Pembayaran</h2></div><Link to="/design" className="rounded-full bg-dahlia-rose px-5 py-2.5 text-xs font-bold text-white">Pesan undangan</Link></div>
+          {orders.length ? <div className="mt-5 divide-y divide-dahlia-beige">{orders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-4 py-4"><div><p className="text-xs font-bold text-dahlia-rose">{order.orderNumber}</p><p className="mt-1 font-semibold text-dahlia-text">{order.template?.name || "Undangan Dahlia"}</p><p className="mt-1 text-xs text-dahlia-muted">Rp{Number(order.total).toLocaleString("id-ID")} · {new Date(order.createdAt).toLocaleDateString("id-ID")}</p></div><div className="flex items-center gap-3"><span className="rounded-full bg-stone-100 px-3 py-1.5 text-[11px] font-bold">{order.paymentStatus === "PAID" ? "Lunas" : order.paymentStatus === "SUBMITTED" ? "Menunggu verifikasi" : order.paymentStatus === "REJECTED" ? "Perlu konfirmasi ulang" : "Belum dibayar"}</span>{order.paymentStatus === "PAID" ? <Link to="/editor" className="text-xs font-bold text-dahlia-rose">Edit undangan</Link> : <Link to={"/payment/" + order.id} className="text-xs font-bold text-dahlia-rose">Detail pembayaran</Link>}</div></div>)}</div> : <p className="mt-5 text-sm text-dahlia-muted">Belum ada pesanan. Pilih template untuk memulai undangan pertamamu.</p>}
         </section>
-        <section className="dashboard-shortcuts mx-auto max-w-6xl">
+        <section className="dashboard-shortcuts customer-shortcuts mx-auto max-w-6xl">
           <Link to="/editor">
             <Edit3 />
             <div><strong>Editor Undangan</strong><span>Lengkapi detail mempelai, acara, cerita, dan hadiah</span></div>

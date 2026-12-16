@@ -4,24 +4,15 @@ import defaultFloralTop from "../assets/floral_top.png";
 import defaultFloralBottom from "../assets/floral_bottom.png";
 
 const defaultTemplateDesign = {
-  primaryColor: "#a76d72",
-  backgroundColor: "#fffdfb",
-  textColor: "#332c2b",
+  primaryColor: "#B77C81",
+  backgroundColor: "#FFFDFC",
+  textColor: "#493A37",
   headingFont: "Playfair Display",
   bodyFont: "DM Sans",
-  frameColor: "#b89b68",
+  frameColor: "#B49A75",
   frameStyle: "double",
   ornaments: true,
 };
-
-function readManagedTemplate(slug) {
-  try {
-    const managedTemplates = JSON.parse(localStorage.getItem("dahlia-admin-templates")) || [];
-    return managedTemplates.find((template) => template.slug === slug) || null;
-  } catch {
-    return null;
-  }
-}
 
 function InvitationPageContent({
   invitation,
@@ -46,7 +37,7 @@ function InvitationPageContent({
     gift = {},
     design: invitationDesign = {},
   } = invitation;
-  const managedTemplate = templateOverride || readManagedTemplate(invitation.templateSlug || "rose-garden");
+  const managedTemplate = templateOverride;
   // Saat merender template manager preview, konfigurasi template yang sedang diedit
   // harus menang atas konfigurasi desain undangan contoh.
   const design = templateOverride
@@ -132,19 +123,20 @@ function InvitationPageContent({
         }
       } : undefined}
       style={{
-        color: design.textColor || "#332c2b",
-        backgroundColor: design.backgroundColor || "#fffdfb",
+        color: design.textColor || "#493A37",
+        backgroundColor: design.backgroundColor || "#FFFDFC",
         fontFamily: `"${design.bodyFont || "DM Sans"}", sans-serif`,
-        "--inv-primary": design.primaryColor || "#a76d72",
-        "--inv-background": design.backgroundColor || "#fffdfb",
-        "--inv-text": design.textColor || "#332c2b",
+        "--inv-primary": design.primaryColor || "#B77C81",
+        "--inv-background": design.backgroundColor || "#FFFDFC",
+        "--inv-text": design.textColor || "#493A37",
         "--inv-heading-font": `"${design.headingFont || "Playfair Display"}", serif`,
         "--inv-body-font": `"${design.bodyFont || "DM Sans"}", sans-serif`,
-        "--inv-frame-color": design.frameColor || "#b89b68",
+        "--inv-frame-color": design.frameColor || "#B49A75",
         "--inv-frame-image": templateAssets.frame ? `url(${JSON.stringify(templateAssets.frame)})` : "none",
         "--inv-frame-style": design.frameStyle === "none" ? "none" : design.frameStyle === "double" ? "double" : "solid",
         "--inv-frame-radius": design.frameStyle === "rounded" ? "28px" : "10px",
         "--inv-ornament-opacity": design.ornaments === false ? 0 : 1,
+        "--inv-ornament-offset": `${Number(design.ornamentOffset) || 0}px`,
         "--inv-floral-top": `url(${JSON.stringify(templateAssets.floralTop || defaultFloralTop)})`,
         "--inv-floral-bottom": `url(${JSON.stringify(templateAssets.floralBottom || defaultFloralBottom)})`,
       }}
@@ -159,16 +151,16 @@ function InvitationPageContent({
           gallery: ".invitation-gallery",
           gift: ".invitation-gift",
         })[id];
-        return selector ? `.visual-editor-active ${selector}{transform:translate(${value.x || 0}px,${value.y || 0}px) scale(${value.scale || 1}) rotate(${value.rotate || 0}deg);transform-origin:center;}` : "";
+        return selector ? `${selector}{transform:translate(${value.x || 0}px,${value.y || 0}px) scale(${value.scale || 1}) rotate(${value.rotate || 0}deg);transform-origin:center;}` : "";
       }).join("\\n")}
 .visual-editor-active .invitation-asset-edit{position:relative;display:block;cursor:pointer;}
 .visual-editor-active .invitation-asset-edit input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
-.visual-editor-active .invitation-asset-edit:hover{outline:2px dashed #a76d72;outline-offset:3px;}
+.visual-editor-active .invitation-asset-edit:hover{outline:2px dashed #B77C81;outline-offset:3px;}
 .visual-editor-active [data-visual-id]{cursor:pointer;}
 .visual-editor-active [data-visual-text]{cursor:text;outline:1px dashed transparent;}
 .visual-editor-active [data-visual-text]:hover{outline-color:#c69a9d;background:rgba(255,255,255,.35);}
-.visual-editor-active [data-visual-id]:hover{outline:2px dashed #a76d72;outline-offset:4px;}
-.visual-editor-active .visual-selected{outline:3px solid #a76d72;outline-offset:5px;}`}</style>
+.visual-editor-active [data-visual-id]:hover{outline:2px dashed #B77C81;outline-offset:4px;}
+.visual-editor-active .visual-selected{outline:3px solid #B77C81;outline-offset:5px;}`}</style>
       <section className="invitation-cover">
         <div data-visual-id="cover" className={visualEditor && selectedVisualElement === "cover" ? "invitation-cover-frame visual-selected" : "invitation-cover-frame"}>
           {design.ornaments !== false && (
@@ -181,7 +173,15 @@ function InvitationPageContent({
           )}
           {coverImage && (
             <label className={visualEditor ? "invitation-asset-edit invitation-cover-asset" : ""}>
-              <img src={coverImage} className="invitation-cover-photo" alt="" />
+              <img
+                src={coverImage}
+                className="invitation-cover-photo"
+                alt=""
+                style={{
+                  objectPosition: `${design.coverPositionX ?? 50}% ${design.coverPositionY ?? 50}%`,
+                  transform: `rotate(${Number(design.coverRotation) || 0}deg) scale(1.05)`,
+                }}
+              />
               {visualEditor && <input aria-label="Ganti foto cover" type="file" accept="image/*" onChange={(e) => { const file=e.target.files?.[0]; if(file){const reader=new FileReader();reader.onload=()=>onEditVisualAsset?.("cover",reader.result);reader.readAsDataURL(file);} e.target.value=""; }} />}
             </label>
           )}
@@ -376,16 +376,14 @@ function InvitationPageContent({
               )}
             </section>
           )}
-          {!preview && (
-            <section className="invitation-content-section invitation-thanks">
-              <Heart />
-              <p>Terima kasih atas doa dan kehadiran Anda.</p>
-              <strong>
-                {couple.groomName || "Mempelai Pria"} &{" "}
-                {couple.brideName || "Mempelai Wanita"}
-              </strong>
-            </section>
-          )}
+          <section className="invitation-content-section invitation-thanks">
+            <Heart />
+            <p>Terima kasih atas doa dan kehadiran Anda.</p>
+            <strong>
+              {couple.groomName || "Mempelai Pria"} &{" "}
+              {couple.brideName || "Mempelai Wanita"}
+            </strong>
+          </section>
         </>
       )}
     </div>

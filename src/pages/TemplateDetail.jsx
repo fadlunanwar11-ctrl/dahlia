@@ -4,46 +4,39 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useEffect, useState } from "react";
 import { apiRequest } from "../lib/api";
-import templates from "../data/templates";
-
-
-function getPublishedTemplates() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("dahlia-admin-templates"));
-    if (!Array.isArray(saved)) return templates;
-    const managedBySlug = new Map(saved.map((item) => [item.slug, item]));
-    const builtIn = templates
-      .map((item) => managedBySlug.get(item.slug) || item)
-      .filter((item) => item.status !== "draft");
-    const custom = saved.filter(
-      (item) => item.status === "published" && !templates.some((base) => base.slug === item.slug)
-    );
-    return [...builtIn, ...custom];
-  } catch {
-    return templates;
-  }
-}
 
 function TemplateDetail() {
   const { slug } = useParams();
-  const [template, setTemplate] = useState(() => getPublishedTemplates().find((item) => item.slug === slug) || null);
+  const [template, setTemplate] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
     apiRequest(`/templates/${encodeURIComponent(slug)}`, { auth: false })
       .then(({ template: remote }) => { if (active) setTemplate(remote); })
-      .catch(() => { if (active) setTemplate(null); });
+      .catch((requestError) => {
+        if (active) {
+          setTemplate(null);
+          setError(requestError.message || "Desain gagal dimuat dari server.");
+        }
+      })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [slug]);
+
+  if (loading) {
+    return <><Navbar /><main className="template-not-found min-h-[50vh] p-12 text-center">Memuat desain...</main><Footer /></>;
+  }
 
   if (!template) {
     return (
       <>
         <Navbar />
-        <main className="mx-auto min-h-[50vh] max-w-xl px-6 py-20 text-center">
-          <h1>Template Not Found</h1>
-          <p>Maaf, template yang kamu cari tidak tersedia.</p>
-          <Link to="/design">Back to Catalog</Link>
+        <main className="template-not-found mx-auto min-h-[50vh] max-w-xl px-6 py-20 text-center">
+          <h1>Desain tidak ditemukan</h1>
+          <p>{error || "Maaf, template yang kamu cari tidak tersedia."}</p>
+          <Link to="/design">Kembali ke katalog</Link>
         </main>
         <Footer />
       </>
@@ -54,54 +47,59 @@ function TemplateDetail() {
     <>
       <Navbar />
 
-      <main className="mx-auto max-w-7xl px-6 py-12 md:px-12">
-        <Link to="/design" className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-dahlia-muted">
+      <main className="template-detail-page mx-auto max-w-7xl px-6 py-12 md:px-12">
+        <Link to="/design" className="template-detail-back mb-8 inline-flex items-center gap-2 text-sm font-semibold text-dahlia-muted">
           <ArrowLeft size={17} />
-          Back to Collection
+          Kembali ke koleksi
         </Link>
 
-        <div className="grid gap-10 lg:grid-cols-[1fr_1fr]">
-          <div className={`aspect-[4/5] rounded-[32px] bg-dahlia-cream p-10 text-center shadow-[0_24px_70px_rgba(77,55,52,.12)] template-style-${template.style}`}>
-            <span>THE WEDDING OF</span>
-            <div className="detail-flower">✿</div>
-            <h2>Adrian</h2>
-            <span className="detail-and">&</span>
-            <h2>Amelia</h2>
-            <div className="detail-date">12 . 12 . 2027</div>
+        <div className="template-detail-layout grid gap-10 lg:grid-cols-[1fr_1fr]">
+          <div className={`template-detail-art template-style-${template.style || "floral"}`} style={{ "--template-primary": template.design?.primaryColor || "#B77C81", "--template-paper": template.design?.backgroundColor || "#FFFDFC", "--template-frame": template.design?.frameColor || "#BBA17D" }}>
+            {template.thumbnail || template.assets?.cover ? <img src={template.thumbnail || template.assets.cover} alt="" /> : null}
+            <div className="template-detail-paper">
+              <span>THE WEDDING OF</span>
+              <i aria-hidden="true">DESAIN PILIHAN</i>
+              <div className="detail-flower">✿</div>
+              <h2>Mempelai Pria</h2>
+              <span className="detail-and">&</span>
+              <h2>Mempelai Wanita</h2>
+              <div className="detail-date">Tanggal Acara</div>
+              <small>WITH JOY AND LOVE</small>
+            </div>
           </div>
 
-          <div className="flex flex-col justify-center">
-            <span className="text-xs font-bold tracking-[0.24em] text-dahlia-rose">{template.category}</span>
+          <div className="template-detail-copy flex flex-col justify-center">
+            <span className="detail-category">{template.category}</span>
 
             <h1>{template.name}</h1>
 
             <p className="mt-5 leading-7 text-dahlia-muted">{template.description}</p>
 
             <h2 className="mt-6 text-3xl text-dahlia-rose">
-              Rp{template.price.toLocaleString("id-ID")}
+              Rp{Number(template.price).toLocaleString("id-ID")}
             </h2>
 
             <div className="mt-6 space-y-3">
               <p>
-                <Check size={17} /> Elegant invitation design
+                <Check size={17} /> Desain undangan yang elegan
               </p>
               <p>
-                <Check size={17} /> Easy to share with one link
+                <Check size={17} /> Mudah dibagikan dengan satu tautan
               </p>
               <p>
-                <Check size={17} /> Personalized wedding details
+                <Check size={17} /> Detail acara yang dapat dipersonalisasi
               </p>
             </div>
 
             <Link
               to={`/order/${template.slug}`}
-              className="mt-8 inline-flex w-fit items-center rounded-full bg-dahlia-rose px-7 py-3.5 font-bold text-white"
+              className="template-detail-cta mt-8 inline-flex w-fit items-center rounded-full bg-dahlia-rose px-7 py-3.5 font-bold text-white"
             >
-              Choose This Template
+              Pilih desain ini
             </Link>
 
             <p className="detail-note">
-              Your special day deserves a beautiful invitation.
+              Hari istimewa kalian layak mendapatkan undangan yang berkesan.
             </p>
           </div>
         </div>

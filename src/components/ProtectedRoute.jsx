@@ -18,7 +18,11 @@ function ProtectedRoute({ children, requireAdmin = false }) {
     apiRequest("/auth/me", { auth: true })
       .then(({ user }) => {
         if (!active) return;
-        localStorage.setItem("dahlia-account", JSON.stringify(user));
+        try {
+          localStorage.setItem("dahlia-account", JSON.stringify(user));
+        } catch (storageError) {
+          console.warn("Cache profil dilewati; sesi tetap diverifikasi dari server.", storageError);
+        }
         setAccount(user);
         setStatus("authenticated");
       })

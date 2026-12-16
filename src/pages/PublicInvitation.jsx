@@ -4,14 +4,13 @@ import { Check, Send } from "lucide-react";
 import InvitationPageContent from "../components/InvitationPageContent";
 import { apiRequest } from "../lib/api";
 
-const wishesKey = "dahlia-wishes";
-
 function PublicInvitation() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const guestName = searchParams.get("to") || "Tamu Undangan";
   const guestToken = searchParams.get("guest") || "";
   const previewMode = searchParams.get("preview") === "1";
+  const previewInvitationId = searchParams.get("invitationId");
   const [isOpen, setIsOpen] = useState(previewMode);
   const audioRef = useRef(null);
   const [audioError, setAudioError] = useState("");
@@ -24,13 +23,7 @@ function PublicInvitation() {
       return null;
     }
   });
-  const [wishes, setWishes] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(wishesKey)) || [];
-    } catch {
-      return [];
-    }
-  });
+  const [wishes, setWishes] = useState([]);
   const [name, setName] = useState(guestName);
   const [attendance, setAttendance] = useState("Ya, hadir");
   const [guestCount, setGuestCount] = useState(1);
@@ -69,8 +62,9 @@ function PublicInvitation() {
         return null;
       }
     })();
-    const invitationRequest = previewMode && cachedInvitationId
-      ? apiRequest(`/invitations/${encodeURIComponent(cachedInvitationId)}`, { auth: true })
+    const invitationId = previewMode ? previewInvitationId || cachedInvitationId : null;
+    const invitationRequest = invitationId
+      ? apiRequest(`/invitations/${encodeURIComponent(invitationId)}`, { auth: true })
       : apiRequest(`/invitations/public/${encodeURIComponent(slug)}`, { auth: false });
     invitationRequest
       .then(({ invitation: remote }) => {
@@ -82,17 +76,18 @@ function PublicInvitation() {
           slug: remote.slug,
           templateSlug: remote.template?.slug || remote.data?.templateSlug,
           published: remote.published,
+          template: remote.template,
         });
         setLoadError("");
       })
       .catch((error) => {
         if (!active) return;
         setLoadError(error.message);
-        if (!previewMode) setSavedInvitation(null);
+        setSavedInvitation(null);
       })
       .finally(() => { if (active) setLoadingInvitation(false); });
     return () => { active = false; };
-  }, [slug, previewMode]);
+  }, [slug, previewMode, previewInvitationId]);
 
   useEffect(() => {
     function syncInvitation(event) {
@@ -123,21 +118,7 @@ function PublicInvitation() {
     };
   }, []);
 
-  const invitation = savedInvitation || (previewMode ? {
-    couple: { groomName: "Adrian", brideName: "Amelia" },
-    event: {
-      date: "2027-12-12",
-      time: "09:00",
-      venue: "Gedung Pernikahan",
-      address: "Kebumen, Jawa Tengah",
-    },
-    cover: { guestName: "", musicUrl: "", imageData: "" },
-    parents: {},
-    loveStory: [],
-    gallery: [],
-    gift: {},
-    published: true,
-  } : null);
+  const invitation = savedInvitation;
 
   async function submitWish(event) {
     event.preventDefault();
@@ -185,8 +166,8 @@ function PublicInvitation() {
     return <main className="public-draft"><p>Memuat undangan...</p></main>;
   }
 
-  if (!invitation && !previewMode) {
-    return <main className="public-draft"><h1>Undangan tidak ditemukan</h1><p>{loadError || "Tautan undangan tidak valid."}</p></main>;
+  if (!invitation) {
+    return <main className="public-draft"><h1>{previewMode ? "Preview tidak tersedia" : "Undangan tidak ditemukan"}</h1><p>{loadError || (previewMode ? "Undangan gagal dimuat dari server." : "Tautan undangan tidak valid.")}</p></main>;
   }
 
   if (invitation?.published === false && !previewMode) {
@@ -207,6 +188,7 @@ function PublicInvitation() {
           coverOnly
           showOpenButton
           onOpen={openInvitation}
+          templateOverride={invitation.template}
         />
       </main>
     );
@@ -216,7 +198,11 @@ function PublicInvitation() {
     <main className="public-invitation" id={slug}>
       <audio ref={audioRef} hidden />
       <div id="invitation-details">
-        <InvitationPageContent invitation={invitation} guestName={guestName} />
+        <InvitationPageContent
+          invitation={invitation}
+          guestName={guestName}
+          templateOverride={invitation.template}
+        />
       </div>
 
       <section className="public-section public-rsvp">

@@ -12,54 +12,10 @@ function Guests() {
       return "undangan-kami";
     }
   })();
-  const guestKey = "dahlia-guests";
   const invitationId = (() => { try { return JSON.parse(localStorage.getItem("dahlia-invitation"))?.invitationId || null; } catch { return null; } })();
 
-  const [guests, setGuests] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(guestKey)) || [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [wishes, setWishes] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("dahlia-wishes")) || [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    function syncWishes(event) {
-      if (event.key !== "dahlia-wishes") return;
-      try {
-        setWishes(event.newValue ? JSON.parse(event.newValue) : []);
-      } catch {
-        setWishes([]);
-      }
-    }
-
-    window.addEventListener("storage", syncWishes);
-    if ("BroadcastChannel" in window) {
-      const channel = new BroadcastChannel("dahlia-rsvp");
-      channel.onmessage = ({ data }) => {
-        if (data?.id) {
-          setWishes((previous) => {
-            const updated = [data, ...previous.filter((wish) => wish.id !== data.id)];
-            localStorage.setItem("dahlia-wishes", JSON.stringify(updated));
-            return updated;
-          });
-        }
-      };
-      return () => {
-        window.removeEventListener("storage", syncWishes);
-        channel.close();
-      };
-    }
-    return () => window.removeEventListener("storage", syncWishes);
-  }, []);
+  const [guests, setGuests] = useState([]);
+  const [wishes, setWishes] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -89,7 +45,6 @@ function Guests() {
       .then(({ guests: remoteGuests = [] }) => {
         if (!active) return;
         setGuests(remoteGuests);
-        localStorage.setItem(guestKey, JSON.stringify(remoteGuests));
       })
       .catch((error) => { if (active) setImportError(error.message); });
     return () => { active = false; };
@@ -99,7 +54,6 @@ function Guests() {
     if (!invitationId) return;
     const { guests: remoteGuests = [] } = await apiRequest(`/guests/${invitationId}`, { auth: true });
     setGuests(remoteGuests);
-    localStorage.setItem(guestKey, JSON.stringify(remoteGuests));
   }
 
   async function addGuest(e) {
@@ -201,7 +155,7 @@ function Guests() {
 
   return (
     <DashboardLayout title="Daftar Tamu">
-      <main className="bg-dahlia-cream p-4 md:p-8">
+      <main className="guest-page bg-dahlia-cream p-4 md:p-8">
         <div className="guests-heading">
           <span>DAHLIA INVITATION STUDIO</span>
           <h1>Guest Management</h1>

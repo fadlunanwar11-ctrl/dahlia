@@ -3,22 +3,22 @@ import { Camera, MessageCircle } from "lucide-react";
 
 function Footer() {
   return (
-    <footer className="bg-[#4f4140] px-6 py-14 text-white md:px-12" id="contact">
+    <footer className="site-footer bg-dahlia-text px-6 py-14 text-white md:px-12" id="contact">
       <div className="mx-auto flex max-w-7xl flex-col justify-between gap-10 md:flex-row">
         <div>
-          <a href="#home" className="text-3xl font-bold">
+          <a href="/" className="site-footer-brand text-3xl font-bold">
             dahlia<span>.</span>
           </a>
 
           <p>
-            Make Your Special Day Memorable.
+            Hari istimewa, cerita yang selalu dikenang.
             <br />
-            Beautiful digital invitations for your special moments.
+            Undangan digital yang dirancang dengan penuh perhatian.
           </p>
         </div>
 
         <div className="space-y-3">
-          <h3>Get in Touch</h3>
+          <h3>Temukan Dahlia</h3>
 
           <a href="https://instagram.com/" target="_blank" rel="noreferrer">
             <Camera size={17} />
@@ -34,7 +34,7 @@ function Footer() {
 
       <div className="mx-auto mt-12 flex max-w-7xl flex-col justify-between border-t border-white/10 pt-6 text-xs text-white/60 md:flex-row">
         <p>© {new Date().getFullYear()} Dahlia. All rights reserved.</p>
-        <p>Made with love for your special day.</p>
+        <p>Dirancang dengan cinta untuk hari istimewa kalian.</p>
       </div>
     </footer>
   );

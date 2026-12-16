@@ -39,15 +39,19 @@ Health check: `GET http://localhost:5000/api/health`.
 | GET | /api/orders | Admin |
 | GET | /api/orders/payment-instructions | Publik, metode pembayaran aktif |
 | GET | /api/orders/:id | Pemilik/Admin |
-| POST | /api/orders/:id/payment-submission | Pemilik, konfirmasi transfer manual |
+| POST | /api/orders/:id/payment-submission | Pemilik, multipart konfirmasi dan bukti transfer |
+| GET | /api/orders/:id/payment-proof | Pemilik/Admin, bukti transfer privat |
 | PATCH | /api/orders/:id/payment-status | Admin, verifikasi PAID/REJECTED |
 | PATCH | /api/orders/:id/status | Admin |
+| GET | /api/admin/summary | Admin, statistik dan pesanan terbaru |
+| GET | /api/admin/customers | Admin, daftar maksimal 100 pelanggan terbaru |
 | GET | /api/invitations/mine | Login |
 | GET | /api/invitations/public/:slug | Publik, hanya undangan terbit |
 | GET, PATCH | /api/invitations/:id | Pemilik |
 | PATCH | /api/invitations/:id/publish | Pemilik |
 | GET, POST | /api/guests/:invitationId | Pemilik |
 | PATCH, DELETE | /api/guests/:invitationId/:guestId | Pemilik |
+| POST | /api/uploads | Login, unggah PNG/JPEG/WebP hingga 5 MB |
 | GET, POST | /api/rsvp/:slug | Publik, hanya undangan terbit |
 
 Endpoint terlindungi menggunakan `Authorization: Bearer <token>`. Kepemilikan undangan diperiksa di server, bukan hanya di frontend.
@@ -55,8 +59,8 @@ Endpoint terlindungi menggunakan `Authorization: Bearer <token>`. Kepemilikan un
 ## Catatan
 
 - Pembayaran tahap ini menggunakan transfer bank/QRIS manual. Isi `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NAME`, `PAYMENT_ACCOUNT_NUMBER`, atau `PAYMENT_QRIS_IMAGE_URL` di `.env` berdasarkan rekening/QRIS resmi Dahlia.
-- Pelanggan mengirim referensi transaksi; admin wajib mencocokkan dana yang benar-benar masuk sebelum menandai PAID. Tidak ada auto-verification atau klaim bukti transfer otomatis.
+- Pelanggan mengirim referensi transaksi dan bukti gambar (PNG/JPEG/WebP, maksimal 5 MB); admin wajib mencocokkan dana yang benar-benar masuk sebelum menandai PAID. Tidak ada auto-verification.
 - Undangan yang terhubung ke pesanan hanya dapat diterbitkan setelah `paymentStatus=PAID`.
-- Upload gambar saat ini belum memakai object storage. Simpan URL aset pada data template/undangan; siapkan layanan object storage sebelum menerima upload produksi.
+- Gambar undangan diunggah ke `server/uploads` dan database hanya menyimpan URL-nya. Bukti pembayaran disimpan terpisah di `server/private-payment-proofs`, tidak disajikan sebagai file publik, dan hanya dapat diambil oleh pemilik pesanan/admin melalui API terautentikasi. Pastikan kedua direktori memakai persistent volume dan masuk backup pada deployment; file lokal container yang ephemeral tidak cocok untuk produksi.
 - Untuk deployment, gunakan HTTPS, secret yang kuat, backup PostgreSQL, dan batasi akses admin.
 - Data demo browser lama di localStorage tidak otomatis dipindahkan ke PostgreSQL.
