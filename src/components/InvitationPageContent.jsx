@@ -4,23 +4,29 @@ import defaultFloralTop from "../assets/floral_top.png";
 import defaultFloralBottom from "../assets/floral_bottom.png";
 
 const defaultTemplateDesign = {
-  primaryColor: "#a76d72",
-  backgroundColor: "#fffdfb",
-  textColor: "#332c2b",
+  primaryColor: "#B77C81",
+  backgroundColor: "#FFFDFC",
+  textColor: "#493A37",
   headingFont: "Playfair Display",
   bodyFont: "DM Sans",
-  frameColor: "#b89b68",
+  frameColor: "#B49A75",
   frameStyle: "double",
   ornaments: true,
 };
 
-function readManagedTemplate(slug) {
-  try {
-    const managedTemplates = JSON.parse(localStorage.getItem("dahlia-admin-templates")) || [];
-    return managedTemplates.find((template) => template.slug === slug) || null;
-  } catch {
-    return null;
-  }
+function readVisualAsset(event, slot, onEditVisualAsset) {
+  const input = event.currentTarget;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (typeof reader.result === "string") {
+      onEditVisualAsset?.(slot, reader.result);
+    }
+  };
+  reader.readAsDataURL(file);
 }
 
 function InvitationPageContent({
@@ -36,6 +42,7 @@ function InvitationPageContent({
   onEditVisualText,
   onEditVisualAsset,
   selectedVisualElement = "",
+  beforeClosing = null,
 }) {
   const {
     couple = {},
@@ -45,17 +52,27 @@ function InvitationPageContent({
     loveStory = [],
     gift = {},
     design: invitationDesign = {},
+    openingQuote = "",
   } = invitation;
-  const managedTemplate = templateOverride || readManagedTemplate(invitation.templateSlug || "rose-garden");
-  // Saat merender template manager preview, konfigurasi template yang sedang diedit
-  // harus menang atas konfigurasi desain undangan contoh.
-  const design = templateOverride
-    ? { ...defaultTemplateDesign, ...invitationDesign, ...templateOverride.design }
-    : { ...defaultTemplateDesign, ...managedTemplate?.design, ...invitationDesign };
+  const managedTemplate = templateOverride;
+  const design = {
+    ...defaultTemplateDesign,
+    ...managedTemplate?.design,
+    ...invitationDesign,
+  };
   const templateAssets = managedTemplate?.assets || {};
   const floralTop = templateAssets.floralTop || defaultFloralTop;
   const floralBottom = templateAssets.floralBottom || defaultFloralBottom;
   const coverImage = cover.imageData || templateAssets.cover;
+  const primaryEvent = event.akad && Object.values(event.akad).some(Boolean)
+    ? event.akad
+    : event.resepsi && Object.values(event.resepsi).some(Boolean)
+      ? event.resepsi
+      : event;
+  const separateEvents = [
+    { key: "akad", label: "Akad Nikah", details: event.akad },
+    { key: "resepsi", label: "Resepsi", details: event.resepsi },
+  ].filter(({ details }) => details && Object.values(details).some(Boolean));
   const [remaining, setRemaining] = useState({
     days: 0,
     hours: 0,
@@ -63,16 +80,16 @@ function InvitationPageContent({
     seconds: 0,
   });
   const [giftCopyMessage, setGiftCopyMessage] = useState("");
-  const formattedDate = event.date
-    ? new Date(`${event.date}T00:00:00`).toLocaleDateString("id-ID", {
+  const formattedDate = primaryEvent.date
+    ? new Date(`${primaryEvent.date}T00:00:00`).toLocaleDateString("id-ID", {
         weekday: "long",
         day: "numeric",
         month: "long",
         year: "numeric",
       })
     : "Tanggal acara";
-  const eventTimestamp = event.date
-    ? new Date(`${event.date}T${event.time || "00:00"}:00`).getTime()
+  const eventTimestamp = primaryEvent.date
+    ? new Date(`${primaryEvent.date}T${primaryEvent.time || "00:00"}:00`).getTime()
     : null;
 
   useEffect(() => {
@@ -91,9 +108,8 @@ function InvitationPageContent({
     return () => window.clearInterval(timer);
   }, [eventTimestamp]);
 
-  const mapUrl =
-    event.mapsUrl ||
-    `https://maps.google.com/?q=${encodeURIComponent(`${event.venue || ""} ${event.address || ""}`)}`;
+  const mapUrl = primaryEvent.mapsUrl ||
+    `https://maps.google.com/?q=${encodeURIComponent(`${primaryEvent.venue || event.venue || ""} ${primaryEvent.address || event.address || ""}`)}`;
   const calendarStartDate = eventTimestamp ? new Date(eventTimestamp) : null;
   const calendarEndDate = calendarStartDate
     ? new Date(eventTimestamp + 3600000)
@@ -125,6 +141,7 @@ function InvitationPageContent({
         if (editable) onEditVisualText?.(editable.dataset.visualText, editable.innerText);
       } : undefined}
       onClick={visualEditor ? (event) => {
+        if (event.target.closest("[data-visual-asset]")) return;
         const target = event.target.closest("[data-visual-id]");
         if (target) {
           event.preventDefault();
@@ -132,19 +149,20 @@ function InvitationPageContent({
         }
       } : undefined}
       style={{
-        color: design.textColor || "#332c2b",
-        backgroundColor: design.backgroundColor || "#fffdfb",
+        color: design.textColor || "#493A37",
+        backgroundColor: design.backgroundColor || "#FFFDFC",
         fontFamily: `"${design.bodyFont || "DM Sans"}", sans-serif`,
-        "--inv-primary": design.primaryColor || "#a76d72",
-        "--inv-background": design.backgroundColor || "#fffdfb",
-        "--inv-text": design.textColor || "#332c2b",
+        "--inv-primary": design.primaryColor || "#B77C81",
+        "--inv-background": design.backgroundColor || "#FFFDFC",
+        "--inv-text": design.textColor || "#493A37",
         "--inv-heading-font": `"${design.headingFont || "Playfair Display"}", serif`,
         "--inv-body-font": `"${design.bodyFont || "DM Sans"}", sans-serif`,
-        "--inv-frame-color": design.frameColor || "#b89b68",
+        "--inv-frame-color": design.frameColor || "#B49A75",
         "--inv-frame-image": templateAssets.frame ? `url(${JSON.stringify(templateAssets.frame)})` : "none",
         "--inv-frame-style": design.frameStyle === "none" ? "none" : design.frameStyle === "double" ? "double" : "solid",
         "--inv-frame-radius": design.frameStyle === "rounded" ? "28px" : "10px",
         "--inv-ornament-opacity": design.ornaments === false ? 0 : 1,
+        "--inv-ornament-offset": `${Number(design.ornamentOffset) || 0}px`,
         "--inv-floral-top": `url(${JSON.stringify(templateAssets.floralTop || defaultFloralTop)})`,
         "--inv-floral-bottom": `url(${JSON.stringify(templateAssets.floralBottom || defaultFloralBottom)})`,
       }}
@@ -159,31 +177,49 @@ function InvitationPageContent({
           gallery: ".invitation-gallery",
           gift: ".invitation-gift",
         })[id];
-        return selector ? `.visual-editor-active ${selector}{transform:translate(${value.x || 0}px,${value.y || 0}px) scale(${value.scale || 1}) rotate(${value.rotate || 0}deg);transform-origin:center;}` : "";
+        return selector ? `${selector}{transform:translate(${value.x || 0}px,${value.y || 0}px) scale(${value.scale || 1}) rotate(${value.rotate || 0}deg);transform-origin:center;}` : "";
       }).join("\\n")}
-.visual-editor-active .invitation-asset-edit{position:relative;display:block;cursor:pointer;}
-.visual-editor-active .invitation-asset-edit input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
-.visual-editor-active .invitation-asset-edit:hover{outline:2px dashed #a76d72;outline-offset:3px;}
 .visual-editor-active [data-visual-id]{cursor:pointer;}
 .visual-editor-active [data-visual-text]{cursor:text;outline:1px dashed transparent;}
 .visual-editor-active [data-visual-text]:hover{outline-color:#c69a9d;background:rgba(255,255,255,.35);}
-.visual-editor-active [data-visual-id]:hover{outline:2px dashed #a76d72;outline-offset:4px;}
-.visual-editor-active .visual-selected{outline:3px solid #a76d72;outline-offset:5px;}`}</style>
+.visual-editor-active [data-visual-id]:hover{outline:2px dashed #B77C81;outline-offset:4px;}
+.visual-editor-active .visual-selected{outline:3px solid #B77C81;outline-offset:5px;}`}</style>
       <section className="invitation-cover">
         <div data-visual-id="cover" className={visualEditor && selectedVisualElement === "cover" ? "invitation-cover-frame visual-selected" : "invitation-cover-frame"}>
           {design.ornaments !== false && (
             <>
-              <label className={visualEditor ? "invitation-asset-edit" : ""}><img src={floralTop} className="invitation-floral top-left" alt="" />{visualEditor && <input aria-label="Ganti floral atas" type="file" accept="image/*" onChange={(e) => { const file=e.target.files?.[0]; if(file){const reader=new FileReader();reader.onload=()=>onEditVisualAsset?.("floralTop",reader.result);reader.readAsDataURL(file);} e.target.value=""; }} />}</label>
+              <img src={floralTop} className="invitation-floral top-left" alt="" />
               <img src={floralTop} className="invitation-floral top-right" alt="" />
-              <label className={visualEditor ? "invitation-asset-edit" : ""}><img src={floralBottom} className="invitation-floral bottom-left" alt="" />{visualEditor && <input aria-label="Ganti floral bawah" type="file" accept="image/*" onChange={(e) => { const file=e.target.files?.[0]; if(file){const reader=new FileReader();reader.onload=()=>onEditVisualAsset?.("floralBottom",reader.result);reader.readAsDataURL(file);} e.target.value=""; }} />}</label>
+              <img src={floralBottom} className="invitation-floral bottom-left" alt="" />
               <img src={floralBottom} className="invitation-floral bottom-right" alt="" />
             </>
           )}
           {coverImage && (
-            <label className={visualEditor ? "invitation-asset-edit invitation-cover-asset" : ""}>
-              <img src={coverImage} className="invitation-cover-photo" alt="" />
-              {visualEditor && <input aria-label="Ganti foto cover" type="file" accept="image/*" onChange={(e) => { const file=e.target.files?.[0]; if(file){const reader=new FileReader();reader.onload=()=>onEditVisualAsset?.("cover",reader.result);reader.readAsDataURL(file);} e.target.value=""; }} />}
-            </label>
+              <img
+                src={coverImage}
+                className="invitation-cover-photo"
+                alt=""
+                style={{
+                  objectPosition: `${design.coverPositionX ?? 50}% ${design.coverPositionY ?? 50}%`,
+                  transform: `rotate(${Number(design.coverRotation) || 0}deg) scale(1.05)`,
+                }}
+              />
+          )}
+          {visualEditor && (
+            <>
+              <label className="invitation-asset-picker cover-asset-picker" data-visual-asset>
+                Ganti foto cover
+                <input aria-label="Ganti foto cover" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => readVisualAsset(event, "cover", onEditVisualAsset)} />
+              </label>
+              <label className="invitation-asset-picker floral-top-picker" data-visual-asset>
+                Ganti floral atas
+                <input aria-label="Ganti floral atas" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => readVisualAsset(event, "floralTop", onEditVisualAsset)} />
+              </label>
+              <label className="invitation-asset-picker floral-bottom-picker" data-visual-asset>
+                Ganti floral bawah
+                <input aria-label="Ganti floral bawah" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => readVisualAsset(event, "floralBottom", onEditVisualAsset)} />
+              </label>
+            </>
           )}
           <div className="invitation-cover-content">
             <span className="invitation-cover-eyebrow">
@@ -230,11 +266,15 @@ function InvitationPageContent({
             <span className="invitation-section-label">
               UNDANGAN PERNIKAHAN
             </span>
-            <h2>Dengan penuh bahagia, kami mengundang Anda</h2>
-            <p>
-              Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Anda
-              berkenan hadir di hari istimewa kami.
-            </p>
+            <h2 className="invitation-opening-couple">
+              {couple.groomName || "Mempelai Pria"}
+              <span aria-hidden="true">&</span>
+              {couple.brideName || "Mempelai Wanita"}
+            </h2>
+            <p className="invitation-opening-intro">Dengan penuh bahagia, kami mengundang Anda</p>
+            <blockquote className="invitation-opening-quote">
+              {openingQuote || "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Anda berkenan hadir di hari istimewa kami."}
+            </blockquote>
           </section>
 
           {(parents.groomFather ||
@@ -248,13 +288,13 @@ function InvitationPageContent({
               <h2>Dengan penuh rasa syukur</h2>
               <div className="invitation-parent-columns">
                 <div>
-                  <p><span data-visual-text="parents.groomFather" contentEditable={visualEditor} suppressContentEditableWarning>{parents.groomFather || "Nama Ayah"}</span></p>
-                  <p><span data-visual-text="parents.groomMother" contentEditable={visualEditor} suppressContentEditableWarning>{parents.groomMother || "Nama Ibu"}</span></p>
+                  {parents.groomFather && <p><span data-visual-text="parents.groomFather" contentEditable={visualEditor} suppressContentEditableWarning>{parents.groomFather}</span></p>}
+                  {parents.groomMother && <p><span data-visual-text="parents.groomMother" contentEditable={visualEditor} suppressContentEditableWarning>{parents.groomMother}</span></p>}
                 </div>
                 <span>&</span>
                 <div>
-                  <p><span data-visual-text="parents.brideFather" contentEditable={visualEditor} suppressContentEditableWarning>{parents.brideFather || "Nama Ayah"}</span></p>
-                  <p><span data-visual-text="parents.brideMother" contentEditable={visualEditor} suppressContentEditableWarning>{parents.brideMother || "Nama Ibu"}</span></p>
+                  {parents.brideFather && <p><span data-visual-text="parents.brideFather" contentEditable={visualEditor} suppressContentEditableWarning>{parents.brideFather}</span></p>}
+                  {parents.brideMother && <p><span data-visual-text="parents.brideMother" contentEditable={visualEditor} suppressContentEditableWarning>{parents.brideMother}</span></p>}
                 </div>
               </div>
             </section>
@@ -271,39 +311,62 @@ function InvitationPageContent({
               </strong>
               <small>Hari · Jam · Menit · Detik</small>
             </div>
-            <div className="event-info-grid">
-              <div className="event-info-item">
-                <CalendarDays className="event-info-icon" />
-                <span className="event-info-label">Tanggal</span>
-                <strong>{formattedDate}</strong>
+            {separateEvents.length ? (
+              <div className="event-info-grid event-info-grid-separate">
+                {separateEvents.map(({ key, label, details }) => {
+                  const date = details.date
+                    ? new Date(`${details.date}T00:00:00`).toLocaleDateString("id-ID", {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })
+                    : "";
+                  const location = `${details.venue || ""} ${details.address || ""}`.trim();
+                  const detailsMapUrl = details.mapsUrl ||
+                    `https://maps.google.com/?q=${encodeURIComponent(location)}`;
+                  return (
+                    <article className="event-info-item" key={key}>
+                      <span className="event-info-label">{label}</span>
+                      {date && <strong><CalendarDays className="event-info-icon" />{date}</strong>}
+                      {details.time && <strong><Clock3 className="event-info-icon" />{details.time} WIB</strong>}
+                      {details.venue && <strong><MapPin className="event-info-icon" />{details.venue}</strong>}
+                      {details.address && <small>{details.address}</small>}
+                      <div className="event-detail-actions">
+                        <a href={detailsMapUrl} target="_blank" rel="noreferrer">Google Maps</a>
+                        <a href={`https://waze.com/ul?q=${encodeURIComponent(location)}&navigate=yes`} target="_blank" rel="noreferrer">Waze</a>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
-              <div className="event-info-item">
-                <Clock3 className="event-info-icon" />
-                <span className="event-info-label">Waktu</span>
-                <strong>{event.time || "Waktu acara"} WIB</strong>
-              </div>
-              <div className="event-info-item">
-                <MapPin className="event-info-icon" />
-                <span className="event-info-label">Lokasi</span>
-                <strong>{event.venue || "Nama tempat"}</strong>
-                <small>{event.address || "Alamat acara"}</small>
-              </div>
-            </div>
-            <div className="invitation-location-actions">
-              <a href={mapUrl} target="_blank" rel="noreferrer">
-                Google Maps
-              </a>
-              <a
-                href={`https://waze.com/ul?q=${encodeURIComponent(`${event.venue || ""} ${event.address || ""}`)}&navigate=yes`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Waze
-              </a>
-              <a href={calendarUrl} target="_blank" rel="noreferrer">
-                Simpan ke Google Calendar
-              </a>
-            </div>
+            ) : (
+              <>
+                <div className="event-info-grid">
+                  <div className="event-info-item">
+                    <CalendarDays className="event-info-icon" />
+                    <span className="event-info-label">Tanggal</span>
+                    <strong>{formattedDate}</strong>
+                  </div>
+                  <div className="event-info-item">
+                    <Clock3 className="event-info-icon" />
+                    <span className="event-info-label">Waktu</span>
+                    <strong>{primaryEvent.time || "Waktu acara"} WIB</strong>
+                  </div>
+                  <div className="event-info-item">
+                    <MapPin className="event-info-icon" />
+                    <span className="event-info-label">Lokasi</span>
+                    <strong>{primaryEvent.venue || "Nama tempat"}</strong>
+                    <small>{primaryEvent.address || "Alamat acara"}</small>
+                  </div>
+                </div>
+                <div className="invitation-location-actions">
+                  <a href={mapUrl} target="_blank" rel="noreferrer">Google Maps</a>
+                  <a href={`https://waze.com/ul?q=${encodeURIComponent(`${primaryEvent.venue || ""} ${primaryEvent.address || ""}`)}&navigate=yes`} target="_blank" rel="noreferrer">Waze</a>
+                  <a href={calendarUrl} target="_blank" rel="noreferrer">Simpan ke Google Calendar</a>
+                </div>
+              </>
+            )}
           </section>
 
           {loveStory.length > 0 && (
@@ -352,13 +415,17 @@ function InvitationPageContent({
               </section>
             )}
 
-          {(gift.bankName || gift.accountNumber || gift.accountHolder) && (
+          {(gift.bankName || gift.accountNumber || gift.accountHolder || gift.qrisImage) && (
             <section data-visual-id="gift" className={visualEditor && selectedVisualElement === "gift" ? "invitation-content-section invitation-gift visual-selected" : "invitation-content-section invitation-gift"}>
               <span className="invitation-section-label">TANDA KASIH</span>
               <h2>Wedding Gift</h2>
-              <strong><span data-visual-text="gift.bankName" contentEditable={visualEditor} suppressContentEditableWarning>{gift.bankName || "Nama Bank"}</span></strong>
-              <p><span data-visual-text="gift.accountNumber" contentEditable={visualEditor} suppressContentEditableWarning>{gift.accountNumber || "Nomor Rekening"}</span></p>
-              <small><span data-visual-text="gift.accountHolder" contentEditable={visualEditor} suppressContentEditableWarning>{gift.accountHolder || "Pemilik Rekening"}</span></small>
+              {(gift.bankName || gift.accountNumber || gift.accountHolder) && (
+                <>
+                  {gift.bankName && <strong><span data-visual-text="gift.bankName" contentEditable={visualEditor} suppressContentEditableWarning>{gift.bankName}</span></strong>}
+                  {gift.accountNumber && <p><span data-visual-text="gift.accountNumber" contentEditable={visualEditor} suppressContentEditableWarning>{gift.accountNumber}</span></p>}
+                  {gift.accountHolder && <small><span data-visual-text="gift.accountHolder" contentEditable={visualEditor} suppressContentEditableWarning>{gift.accountHolder}</span></small>}
+                </>
+              )}
               {gift.accountNumber && (
                 <button type="button" onClick={copyGiftAccount}>
                   Salin Nomor Rekening
@@ -376,16 +443,27 @@ function InvitationPageContent({
               )}
             </section>
           )}
-          {!preview && (
-            <section className="invitation-content-section invitation-thanks">
-              <Heart />
-              <p>Terima kasih atas doa dan kehadiran Anda.</p>
-              <strong>
-                {couple.groomName || "Mempelai Pria"} &{" "}
-                {couple.brideName || "Mempelai Wanita"}
-              </strong>
+          {beforeClosing || (preview && (
+            <section className="invitation-content-section invitation-rsvp-preview" aria-label="Preview RSVP dan ucapan">
+              <span className="invitation-section-label">RSVP & UCAPAN</span>
+              <h2>Konfirmasi Kehadiran</h2>
+              <p>Bagian RSVP dan ucapan tamu akan tampil di sini.</p>
+              <div className="invitation-rsvp-preview-form">
+                <span>Nama tamu</span>
+                <span>Konfirmasi kehadiran</span>
+                <span>Ucapan & doa</span>
+                <button type="button" disabled>Kirim Ucapan</button>
+              </div>
             </section>
-          )}
+          ))}
+          <section className="invitation-content-section invitation-thanks">
+            <Heart />
+            <p>Terima kasih atas doa dan kehadiran Anda.</p>
+            <strong>
+              {couple.groomName || "Mempelai Pria"} &{" "}
+              {couple.brideName || "Mempelai Wanita"}
+            </strong>
+          </section>
         </>
       )}
     </div>

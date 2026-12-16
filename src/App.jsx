@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import TemplateDetail from "./pages/TemplateDetail";
 import Home from "./pages/Home";
 import Catalog from "./pages/Catalog";
@@ -14,6 +14,7 @@ import AdminTemplates from "./pages/AdminTemplates";
 import AdminOrders from "./pages/AdminOrders";
 import PaymentPage from "./pages/PaymentPage";
 import AdminTemplatePreview from "./pages/AdminTemplatePreview";
+import AdminOverview from "./pages/AdminOverview";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -40,7 +41,7 @@ function App() {
         <Route path="/admin" element={
           <ProtectedRoute requireAdmin><AdminLayout /></ProtectedRoute>
         }>
-          <Route index element={<Navigate to="templates" replace />} />
+          <Route index element={<AdminOverview />} />
           <Route path="templates" element={<AdminTemplates />} />
           <Route path="orders" element={<AdminOrders />} />
         </Route>

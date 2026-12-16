@@ -91,6 +91,7 @@ model Order {
   paymentStatus PaymentStatus @default(PENDING)
   paymentReference String?
   paymentNote String?
+  paymentProofPath String?
   adminPaymentNote String?
   paymentSubmittedAt DateTime?
   paidAt DateTime?

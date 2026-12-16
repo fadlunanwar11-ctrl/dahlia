@@ -51,8 +51,14 @@ function Account() {
           password: form.password,
         },
       });
-      localStorage.setItem("dahlia-token", result.token);
-      localStorage.setItem("dahlia-account", JSON.stringify(result.user));
+      try {
+        localStorage.setItem("dahlia-token", result.token);
+        localStorage.setItem("dahlia-account", JSON.stringify(result.user));
+      } catch (storageError) {
+        console.error("Sesi akun tidak dapat disimpan di browser.", storageError);
+        setError("Login berhasil, tetapi sesi tidak dapat disimpan. Periksa ruang penyimpanan browser lalu coba lagi.");
+        return;
+      }
       setExisting(result.user);
       navigate(location.state?.from || "/dashboard", { replace: true });
     } catch (requestError) {
@@ -72,9 +78,17 @@ function Account() {
   return (
     <>
       <Navbar />
-      <main className="grid min-h-[620px] place-items-center bg-dahlia-cream px-6 py-16">
-        <section className="w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_20px_60px_rgba(77,55,52,.10)]">
-          <span className="account-label">DAHLIA ACCOUNT</span>
+      <main className="account-page grid min-h-[680px] place-items-center bg-dahlia-cream px-6 py-16">
+        <div className="account-shell">
+          <aside className="account-editorial">
+            <span>AN INVITATION, YOUR WAY</span>
+            <h2>Awali hari istimewa dengan kisah kalian.</h2>
+            <p>Masuk ke ruang personal Dahlia untuk merangkai undangan yang terasa dekat, indah, dan sepenuhnya milik kalian.</p>
+            <div className="account-monogram" aria-hidden="true"><span>A</span><i>&</i><span>A</span></div>
+            <small>THE DAHLIA EXPERIENCE</small>
+          </aside>
+          <section className="account-card">
+          <span className="account-label">RUANG PERSONAL DAHLIA</span>
           {existing ? (
             <div className="account-profile">
               <div className="account-avatar">{existing.name?.charAt(0).toUpperCase()}</div>
@@ -109,7 +123,8 @@ function Account() {
               </form>
             </>
           )}
-        </section>
+          </section>
+        </div>
       </main>
       <Footer />
     </>

@@ -1,27 +1,69 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import templates from "../data/templates";
 import DashboardLayout from "../components/DashboardLayout";
 import InvitationPageContent from "../components/InvitationPageContent";
 import { readOptimizedImage } from "../utils/imageUpload";
-import { apiRequest } from "../lib/api";
+import { apiRequest, uploadImage } from "../lib/api";
 
 const defaultTemplateDesign = {
-  primaryColor: "#a76d72",
-  backgroundColor: "#fffdfb",
-  textColor: "#332c2b",
+  primaryColor: "#B77C81",
+  backgroundColor: "#FFFDFC",
+  textColor: "#493A37",
   headingFont: "Playfair Display",
   bodyFont: "DM Sans",
-  frameColor: "#b89b68",
+  frameColor: "#B49A75",
   frameStyle: "double",
   ornaments: true,
 };
 
-function readManagedTemplates() {
+function readCachedInvitationContext() {
   try {
-    return JSON.parse(localStorage.getItem("dahlia-admin-templates")) || [];
+    const saved = JSON.parse(localStorage.getItem("dahlia-invitation")) || {};
+    return {
+      id: saved.id || saved.invitationId || "",
+      invitationId: saved.invitationId || saved.id || "",
+      slug: saved.slug || "",
+      templateSlug: saved.templateSlug || "",
+      published: saved.published === true,
+    };
   } catch {
-    return [];
+    return {};
+  }
+}
+
+function createEmptyInvitation() {
+  return {
+    couple: { groomName: "", brideName: "" },
+    event: {
+      date: "", time: "", venue: "", address: "", mapsUrl: "",
+      akad: { date: "", time: "", venue: "", address: "", mapsUrl: "" },
+      resepsi: { date: "", time: "", venue: "", address: "", mapsUrl: "" },
+    },
+    openingQuote: "",
+    cover: { guestName: "", musicUrl: "", imageData: "" },
+    parents: { groomFather: "", groomMother: "", brideFather: "", brideMother: "" },
+    loveStory: [],
+    gift: { bankName: "", accountNumber: "", accountHolder: "", qrisImage: "" },
+    design: {},
+    gallery: [],
+    published: false,
+    slug: "",
+    templateSlug: "",
+    invitationId: "",
+  };
+}
+
+function cacheInvitationContext(invitation) {
+  try {
+    localStorage.setItem("dahlia-invitation", JSON.stringify({
+      id: invitation.id || invitation.invitationId || "",
+      invitationId: invitation.invitationId || invitation.id || "",
+      slug: invitation.slug || "",
+      templateSlug: invitation.templateSlug || "",
+      published: invitation.published === true,
+    }));
+  } catch (error) {
+    console.warn("Cache metadata undangan dilewati; data utama tetap tersimpan di server.", error);
   }
 }
 
@@ -33,140 +75,79 @@ function Editor() {
       return null;
     }
   })();
-  const invitationKey = "dahlia-invitation";
-  const [invitation, setInvitation] = useState(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(invitationKey));
-      const defaults = {
-        couple: {
-          groomName: "Adrian",
-          brideName: "Amelia",
-        },
-        event: {
-          date: "2027-12-12",
-          time: "09:00",
-          venue: "Gedung Pernikahan",
-          address: "Kebumen, Jawa Tengah",
-          mapsUrl: "",
-        },
-        cover: {
-          guestName: "",
-          musicUrl: "",
-          imageData: "",
-        },
-
-        parents: {
-          groomFather: "",
-          groomMother: "",
-          brideFather: "",
-          brideMother: "",
-        },
-
-        loveStory: [
-          {
-            id: 1,
-            title: "Awal Pertemuan",
-            date: "",
-            description: "",
-          },
-        ],
-        gift: {
-          bankName: "",
-          accountNumber: "",
-          accountHolder: "",
-          qrisImage: "",
-        },
-        design: {},
-        gallery: [],
-        published: false,
-        slug: "undangan-kami",
-        templateSlug: "rose-garden",
-      };
-      if (!stored) return defaults;
-      return {
-        ...defaults,
-        ...stored,
-
-        couple: { ...defaults.couple, ...stored.couple },
-        event: { ...defaults.event, ...stored.event },
-        cover: { ...defaults.cover, ...stored.cover },
-        parents: { ...defaults.parents, ...stored.parents },
-        gift: { ...defaults.gift, ...stored.gift },
-        design: {
-          ...defaults.design,
-          ...stored.design,
-        },
-        loveStory: Array.isArray(stored.loveStory)
-          ? stored.loveStory.slice(0, 3)
-          : defaults.loveStory,
-        gallery: Array.isArray(stored.gallery) ? stored.gallery : [],
-      };
-    } catch {
-      return {
-        couple: { groomName: "Adrian", brideName: "Amelia" },
-        event: {
-          date: "2027-12-12",
-          time: "09:00",
-          venue: "Gedung Pernikahan",
-          address: "Kebumen, Jawa Tengah",
-          mapsUrl: "",
-        },
-        cover: { guestName: "", musicUrl: "", imageData: "" },
-        parents: {
-          groomFather: "",
-          groomMother: "",
-          brideFather: "",
-          brideMother: "",
-        },
-        loveStory: [
-          { id: 1, title: "Awal Pertemuan", date: "", description: "" },
-        ],
-        gift: {
-          bankName: "",
-          accountNumber: "",
-          accountHolder: "",
-          qrisImage: "",
-        },
-        gallery: [],
-        published: false,
-        slug: "undangan-kami",
-        templateSlug: "rose-garden",
-      };
-    }
-  });
-  useEffect(() => {
-    if (invitation.invitationId) return;
-    let active = true;
-    apiRequest("/invitations/mine", { auth: true })
-      .then(({ invitations: remote = [] }) => {
-        if (!active || !remote.length) return;
-        const current = remote[0];
-        const normalized = {
-          ...current.data,
-          id: current.id,
-          invitationId: current.id,
-          slug: current.slug,
-          published: current.published,
-          templateSlug: current.template?.slug || current.data?.templateSlug,
-        };
-        setInvitation((previous) => previous.invitationId ? previous : normalized);
-      })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [invitation.invitationId]);
-
+  const [invitation, setInvitation] = useState(() => ({
+    ...createEmptyInvitation(),
+    ...readCachedInvitationContext(),
+  }));
+  const [availableTemplates, setAvailableTemplates] = useState([]);
+  const [currentTemplate, setCurrentTemplate] = useState(null);
+  const [loadingInvitation, setLoadingInvitation] = useState(true);
+  const [templateError, setTemplateError] = useState("");
   const [saved, setSaved] = useState(false);
   const [activePanel, setActivePanel] = useState("theme");
   const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
-    try {
-      localStorage.setItem(invitationKey, JSON.stringify(invitation));
-      localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
-    } catch (error) {
-      console.error("Undangan gagal disimpan otomatis.", error);
-      return;
-    }
+    let active = true;
+    apiRequest("/invitations/mine", { auth: true })
+      .then(({ invitations: remote = [] }) => {
+        if (!active) return;
+        const current = remote[0];
+        if (!current) {
+          setSaveError("Undangan belum tersedia. Buat pesanan melalui katalog terlebih dahulu.");
+          return;
+        }
+        const defaults = createEmptyInvitation();
+        const data = current.data || {};
+        const normalized = {
+          ...defaults,
+          ...data,
+          id: current.id,
+          invitationId: current.id,
+          slug: current.slug,
+          published: current.published,
+          couple: { ...defaults.couple, ...data.couple },
+          event: {
+            ...defaults.event,
+            ...data.event,
+            akad: { ...defaults.event.akad, ...data.event?.akad },
+            resepsi: { ...defaults.event.resepsi, ...data.event?.resepsi },
+          },
+          cover: { ...defaults.cover, ...data.cover },
+          parents: { ...defaults.parents, ...data.parents },
+          gift: { ...defaults.gift, ...data.gift },
+          design: { ...defaults.design, ...data.design },
+          loveStory: Array.isArray(data.loveStory) ? data.loveStory.slice(0, 3) : [],
+          gallery: Array.isArray(data.gallery) ? data.gallery : [],
+          templateSlug: data.templateSlug || current.template?.slug || "",
+        };
+        setCurrentTemplate(current.template || null);
+        setInvitation(normalized);
+      })
+      .catch((error) => {
+        if (active) setSaveError(error.message || "Undangan tidak dapat dimuat dari server.");
+      })
+      .finally(() => { if (active) setLoadingInvitation(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/templates", { auth: false })
+      .then(({ templates: remote = [] }) => {
+        if (!active) return;
+        setAvailableTemplates(remote
+          .filter((template) => template.status === "PUBLISHED")
+          .map((template) => ({ ...template, status: template.status.toLowerCase() })));
+      })
+      .catch((error) => {
+        if (active) setTemplateError(error.message || "Template gagal dimuat dari server.");
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    cacheInvitationContext(invitation);
     window.dispatchEvent(
       new CustomEvent("dahlia-invitation-updated", {
         detail: { invitation, accountEmail: account?.email || null },
@@ -177,17 +158,9 @@ function Editor() {
       channel.postMessage({ invitation, accountEmail: account?.email || null });
       channel.close();
     }
-  }, [invitation, invitationKey, account?.email]);
+  }, [invitation, account?.email]);
 
   async function saveInvitation() {
-    try {
-      localStorage.setItem(invitationKey, JSON.stringify(invitation));
-      localStorage.setItem("dahlia-invitation", JSON.stringify(invitation));
-    } catch {
-      setSaveError("Data terlalu besar untuk penyimpanan browser. Kurangi ukuran foto lalu coba lagi.");
-      return;
-    }
-
     if (!invitation.invitationId) {
       setSaveError("Undangan ini belum terhubung ke pesanan server. Buat pesanan melalui halaman katalog terlebih dahulu.");
       return;
@@ -201,6 +174,8 @@ function Editor() {
       setSaveError(error.message || "Gagal menyimpan undangan ke server.");
       return;
     }
+
+    cacheInvitationContext(invitation);
 
     if ("BroadcastChannel" in window) {
       const channel = new BroadcastChannel("dahlia-invitation");
@@ -220,16 +195,17 @@ function Editor() {
     if (!file) return;
     try {
       const imageData = await readOptimizedImage(file, maxDimension);
+      const imageUrl = await uploadImage(imageData);
       if (section === "gallery") {
         setInvitation((previous) => ({
           ...previous,
           gallery: [
             ...previous.gallery,
-            { id: Date.now(), imageData, caption: "" },
+            { id: Date.now(), imageData: imageUrl, caption: "" },
           ].slice(0, 12),
         }));
       } else {
-        handleChange(section, field, imageData);
+        handleChange(section, field, imageUrl);
       }
       setSaveError("");
     } catch (error) {
@@ -271,6 +247,19 @@ function Editor() {
       [section]: {
         ...previous[section],
         [field]: value,
+      },
+    }));
+  }
+
+  function handleEventDetailChange(eventName, field, value) {
+    setInvitation((previous) => ({
+      ...previous,
+      event: {
+        ...previous.event,
+        [eventName]: {
+          ...previous.event[eventName],
+          [field]: value,
+        },
       },
     }));
   }
@@ -318,31 +307,32 @@ function Editor() {
     });
   }
 
-  const managedTemplates = readManagedTemplates();
-  const availableTemplates = [
-    ...templates
-      .map((template) => managedTemplates.find((item) => item.slug === template.slug) || template)
-      .filter((template) => template.status !== "draft"),
-    ...managedTemplates.filter(
-      (item) =>
-        item.status === "published" &&
-        !templates.some((template) => template.slug === item.slug),
-    ),
-  ];
-  // Keep an already-selected draft template renderable for an existing invitation,
-  // but do not offer it as a new choice in the selector.
-  const selectedTemplate =
-    managedTemplates.find((template) => template.slug === invitation.templateSlug) ||
-    templates.find((template) => template.slug === invitation.templateSlug);
+  const selectedTemplate = availableTemplates.find((template) => template.slug === invitation.templateSlug)
+    || (currentTemplate?.slug === invitation.templateSlug ? currentTemplate : null);
   const design = { ...defaultTemplateDesign, ...selectedTemplate?.design, ...invitation.design };
   const { couple, event, cover, gift, parents, loveStory } = invitation;
 
+  if (loadingInvitation) {
+    return <DashboardLayout title="Editor Undangan"><p className="p-8">Memuat undangan dari server...</p></DashboardLayout>;
+  }
+
+  if (!invitation.invitationId) {
+    return (
+      <DashboardLayout title="Editor Undangan">
+        <div className="p-8">
+          <p role="alert">{saveError || "Undangan belum tersedia dari server."}</p>
+          <Link className="mt-4 inline-flex text-sm font-semibold text-dahlia-rose" to="/design">Pilih template</Link>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout title="Editor Undangan">
-      <main className="bg-dahlia-cream p-4 md:p-8">
+      <main className="studio-page bg-dahlia-cream p-4 md:p-8">
         <div className="editor-heading">
-          <span>DAHLIA STUDIO</span>
-          <h1>Rancang undanganmu</h1>
+          <span>DAHLIA STUDIO · PERSONAL EDITION</span>
+          <h1>Rancang setiap detailnya.</h1>
           <p>Atur tema, isi undangan, dan lihat hasilnya secara langsung.</p>
         </div>
 
@@ -370,7 +360,7 @@ function Editor() {
               ))}
             </nav>
             <div className="editor-section" data-studio-panel="couple" hidden={activePanel !== "couple"}>
-              <h2>01. Couple Information</h2>
+              <h2>01. Informasi Mempelai</h2>
 
               <label>
                 Nama Mempelai Pria
@@ -393,10 +383,20 @@ function Editor() {
                   placeholder="Nama mempelai wanita"
                 />
               </label>
+
+              <label>
+                Ayat atau kutipan pembuka (opsional)
+                <textarea
+                  value={invitation.openingQuote || ""}
+                  onChange={(e) => setInvitation((previous) => ({ ...previous, openingQuote: e.target.value }))}
+                  placeholder="Tulis kutipan pembuka untuk undangan"
+                  rows={3}
+                />
+              </label>
             </div>
 
             <div className="editor-section" data-studio-panel="event" hidden={activePanel !== "event"}>
-              <h2>02. Event Details</h2>
+              <h2>02. Detail Acara</h2>
 
               <label>
                 Tanggal Acara
@@ -454,10 +454,44 @@ function Editor() {
                   placeholder="https://maps.google.com/..."
                 />
               </label>
+
+              {[
+                { key: "akad", label: "Detail Akad Nikah" },
+                { key: "resepsi", label: "Detail Resepsi" },
+              ].map(({ key, label }) => (
+                <fieldset key={key} className="studio-event-details">
+                  <legend>{label}</legend>
+                  {[
+                    { field: "date", label: "Tanggal", type: "date" },
+                    { field: "time", label: "Waktu", type: "time" },
+                    { field: "venue", label: "Nama tempat", type: "text" },
+                    { field: "address", label: "Alamat", type: "textarea" },
+                    { field: "mapsUrl", label: "Tautan Google Maps", type: "url" },
+                  ].map(({ field, label: fieldLabel, type }) => (
+                    <label key={field}>
+                      {fieldLabel}
+                      {type === "textarea" ? (
+                        <textarea
+                          rows={2}
+                          value={event[key]?.[field] || ""}
+                          onChange={(e) => handleEventDetailChange(key, field, e.target.value)}
+                        />
+                      ) : (
+                        <input
+                          type={type}
+                          value={event[key]?.[field] || ""}
+                          onChange={(e) => handleEventDetailChange(key, field, e.target.value)}
+                          placeholder={field === "mapsUrl" ? "https://maps.google.com/..." : undefined}
+                        />
+                      )}
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
             </div>
 
             <div className="editor-section" data-studio-panel="theme" hidden={activePanel !== "theme"}>
-              <h2>03. Cover Settings</h2>
+              <h2>03. Tema dan Sampul</h2>
 
               <div className="studio-field">
                 <div className="studio-field-heading">
@@ -475,10 +509,14 @@ function Editor() {
                         className={`template-preset-card ${isSelected ? "active" : ""}`}
                         aria-pressed={isSelected}
                         onClick={() =>
-                          setInvitation((previous) => ({
-                            ...previous,
-                            templateSlug: template.slug,
-                          }))
+                          {
+                            setCurrentTemplate(template);
+                            setInvitation((previous) => ({
+                              ...previous,
+                              templateSlug: template.slug,
+                              design: { ...defaultTemplateDesign, ...template.design },
+                            }));
+                          }
                         }
                       >
                         <span
@@ -549,7 +587,7 @@ function Editor() {
             </div>
 
             <div className="editor-section" data-studio-panel="theme" hidden={activePanel !== "theme"}>
-              <h2>04. Design Customization</h2>
+              <h2>04. Kustomisasi Desain</h2>
               <p>Sesuaikan tampilan undangan dengan selera kamu.</p>
 
               <label>
@@ -612,6 +650,79 @@ function Editor() {
                   <option value="Open Sans">Open Sans</option>
                 </select>
               </label>
+
+              <label>
+                Warna Frame
+                <input
+                  type="color"
+                  value={design.frameColor}
+                  onChange={(e) => handleChange("design", "frameColor", e.target.value)}
+                />
+              </label>
+
+              <label>
+                Gaya Frame
+                <select
+                  value={design.frameStyle}
+                  onChange={(e) => handleChange("design", "frameStyle", e.target.value)}
+                >
+                  <option value="double">Garis ganda</option>
+                  <option value="single">Garis tunggal</option>
+                  <option value="rounded">Sudut membulat</option>
+                  <option value="none">Tanpa frame</option>
+                </select>
+              </label>
+
+              <label className="flex-row items-center">
+                <input
+                  type="checkbox"
+                  checked={design.ornaments !== false}
+                  onChange={(e) => handleChange("design", "ornaments", e.target.checked)}
+                />
+                Tampilkan ornamen floral
+              </label>
+
+              <label>
+                Posisi foto cover horizontal
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={design.coverPositionX ?? 50}
+                  onChange={(e) => handleChange("design", "coverPositionX", Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Posisi foto cover vertikal
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={design.coverPositionY ?? 50}
+                  onChange={(e) => handleChange("design", "coverPositionY", Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Rotasi foto cover
+                <input
+                  type="range"
+                  min="-180"
+                  max="180"
+                  value={design.coverRotation ?? 0}
+                  onChange={(e) => handleChange("design", "coverRotation", Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Posisi ornamen floral
+                <input
+                  type="range"
+                  min="-50"
+                  max="50"
+                  value={design.ornamentOffset ?? 0}
+                  onChange={(e) => handleChange("design", "ornamentOffset", Number(e.target.value))}
+                />
+              </label>
+              {templateError && <p role="alert" className="text-sm text-red-700">{templateError}</p>}
             </div>
 
             <div className="editor-section" data-studio-panel="gift" hidden={activePanel !== "gift"}>
@@ -725,7 +836,7 @@ function Editor() {
               </div>
             </div>
             <div className="editor-section" data-studio-panel="couple" hidden={activePanel !== "couple"}>
-              <h2>05. Parents Information</h2>
+              <h2>05. Informasi Orang Tua</h2>
 
               <label>
                 Ayah Mempelai Pria
@@ -774,7 +885,7 @@ function Editor() {
             <div className="editor-section" data-studio-panel="story" hidden={activePanel !== "story"}>
               <div className="story-heading">
                 <div>
-                  <h2>06. Love Story</h2>
+                  <h2>06. Kisah Cinta</h2>
                   <p>{loveStory.length}/3 cerita digunakan</p>
                 </div>
 

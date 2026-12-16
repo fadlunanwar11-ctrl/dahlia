@@ -40,7 +40,23 @@ router.patch("/:id", authenticate, async (req, res, next) => {
     const existing = await prisma.invitation.findFirst({ where: { id: req.params.id, userId: req.user.id } });
     if (!existing) return res.status(404).json({ message: "Undangan tidak ditemukan." });
     const data = {};
-    if (req.body.data && typeof req.body.data === "object" && !Array.isArray(req.body.data)) data.data = req.body.data;
+    if (req.body.data && typeof req.body.data === "object" && !Array.isArray(req.body.data)) {
+      if (Array.isArray(req.body.data.loveStory) && req.body.data.loveStory.length > 3) {
+        return res.status(400).json({ message: "Love Story maksimal terdiri dari 3 cerita." });
+      }
+      if (Array.isArray(req.body.data.gallery) && req.body.data.gallery.length > 12) {
+        return res.status(400).json({ message: "Galeri undangan maksimal berisi 12 foto." });
+      }
+      data.data = req.body.data;
+      if (typeof req.body.data.templateSlug === "string" && req.body.data.templateSlug !== "") {
+        const template = await prisma.template.findFirst({
+          where: { slug: req.body.data.templateSlug, status: "PUBLISHED" },
+          select: { id: true },
+        });
+        if (!template) return res.status(400).json({ message: "Template undangan tidak tersedia." });
+        data.templateId = template.id;
+      }
+    }
     if (typeof req.body.slug === "string" && req.body.slug.trim()) data.slug = req.body.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
     const invitation = await prisma.invitation.update({ where: { id: existing.id }, data });
     res.json({ invitation });
@@ -55,8 +71,8 @@ router.patch("/:id/publish", authenticate, async (req, res, next) => {
       include: { order: { select: { paymentStatus: true } } },
     });
     if (!existing) return res.status(404).json({ message: "Undangan tidak ditemukan." });
-    if (req.body.published && existing.order && existing.order.paymentStatus !== "PAID") {
-      return res.status(403).json({ message: "Undangan hanya dapat diterbitkan setelah pembayaran diverifikasi admin." });
+    if (req.body.published && (!existing.order || existing.order.paymentStatus !== "PAID")) {
+      return res.status(403).json({ message: "Undangan hanya dapat diterbitkan setelah pembayaran pesanan diverifikasi admin." });
     }
     const invitation = await prisma.invitation.update({
       where: { id: existing.id }, data: { published: req.body.published },
